@@ -7,7 +7,8 @@ OUT_DIR := sim_build
 SRC_DIR := ../src
 
 CORE_SRCS := $(SRC_DIR)/risc_v_32_i_pkg.sv \
-            $(SRC_DIR)/Accelerator2Mul.sv \
+            $(SRC_DIR)/AcceleratorCore.sv \
+            $(SRC_DIR)/AcceleratorReg.sv \
             $(SRC_DIR)/ArithmeticLogicUnit.sv \
             $(SRC_DIR)/ComparatorUnit.sv \
             $(SRC_DIR)/CoreControlUnit.sv \
@@ -18,7 +19,7 @@ CORE_SRCS := $(SRC_DIR)/risc_v_32_i_pkg.sv \
             $(SRC_DIR)/ProcessorCore.sv \
             $(SRC_DIR)/RegisterFile.sv
 
-ACCEL_SRCS := $(SRC_DIR)/Accelerator2Mul.sv
+ACCEL_SRCS := $(SRC_DIR)/AcceleratorCore.sv
 
 .PHONY: all build build-core build-accel test test-core test-accel run-tests run-core run-accel clean
 
@@ -55,8 +56,8 @@ R_type.txt: gen_programa.py
 $(OUT_DIR)/sim_core.out: top.sv $(CORE_SRCS) | $(OUT_DIR)
 	$(SIM_COMPILER) $(SIM_FLAGS) -s top -o $@ $(CORE_SRCS) top.sv
 
-$(OUT_DIR)/sim_accel.out: tb_Accelerator2Mul.sv $(ACCEL_SRCS) | $(OUT_DIR)
-	$(SIM_COMPILER) $(SIM_FLAGS) -s tb_Accelerator2Mul -o $@ $(ACCEL_SRCS) tb_Accelerator2Mul.sv
+$(OUT_DIR)/sim_accel.out: tb_AcceleratorCore.sv $(ACCEL_SRCS) | $(OUT_DIR)
+	$(SIM_COMPILER) $(SIM_FLAGS) -s tb_AcceleratorCore -o $@ $(ACCEL_SRCS) tb_AcceleratorCore.sv
 
 $(OUT_DIR)/sim_core.log: $(OUT_DIR)/sim_core.out R_type.txt Data_Memory_Load.txt expected/R_type_expected.txt
 	@$(MAKE) run-core

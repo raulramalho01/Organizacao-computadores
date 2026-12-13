@@ -45,11 +45,8 @@ module ProcessorCore
     logic [31:0]reg_source_1;
     logic [31:0]reg_source_2;
     logic [31:0]reg_source_3;
-    logic [31:0]reg_source_4;
-    logic [31:0]reg_source_5;
     logic [31:0]acc_result;
-    logic acc_valid;
-    logic acc_clear;
+    logic acc_load;
 
     logic [31:0]alu_port_a;
     logic [31:0]alu_port_b;
@@ -102,17 +99,13 @@ module ProcessorCore
         .read_data_1_o      (reg_source_1),
         .read_data_2_o      (reg_source_2),
         .read_data_3_o      (reg_source_3),
-        .read_data_4_o      (reg_source_4),
-        .read_data_5_o      (reg_source_5),
         .clk_i              (clk_i),
         .write_enable_i     (reg_write_enable),
         .write_data_i       (reg_data),
         .write_address_i    (instruction[11:7]),
         .read_address_1_i   (instruction[19:15]),
         .read_address_2_i   (instruction[24:20]),
-        .read_address_3_i   (instruction[11:7]),
-        .read_address_4_i   (instruction[19:15] + 5'd1),
-        .read_address_5_i   (instruction[24:20] + 5'd1)
+        .read_address_3_i   (instruction[11:7])
     );
 
     ImmediateSignExtend #(.XLEN(XLEN)) ise
@@ -134,8 +127,7 @@ module ProcessorCore
         .load_store_type_o                (load_store_type),
         .data_memory_write_enable_o       (data_memory_write_enable),
         .reg_write_data_sel_o             (reg_write_data_sel),
-        .acc_valid_o                      (acc_valid),
-        .acc_clear_o                      (acc_clear),
+        .acc_load_o                       (acc_load),
         .op_code_i                        (instruction[6:0]),
         .funct3_i                         (instruction[14:12]),
         .funct7_bit5_i                    (instruction[30]),
@@ -165,23 +157,16 @@ module ProcessorCore
         .comp_op_sel_i    (comp_op_sel)
     );
 
-    // Acelerador de 2 multiplicadores. O mac2 não escreve em registrador, então os
-    // operandos ficam estáveis até a borda de subida que encerra a instrução. O macr
-    // seguinte já lê o valor atualizado, sem precisar de espera.
-    Accelerator2Mul #(.XLEN(XLEN)) accelerator
+    // Miniacelerador de neurônio artificial (2 multiplicadores 8x8 + ReLU).
+    // acc_load carrega sequencialmente (x1, w1) e (x2, w2); acc_exec lê y_o.
+    AcceleratorReg accelerator
     (
         .clk_i      (clk_i),
         .reset_i    (reset_i),
-        .clear_i    (acc_clear),
-        .valid_i    (acc_valid),
-        .pair_i     (1'b1),
-        .a0_i       (reg_source_1),
-        .b0_i       (reg_source_2),
-        .a1_i       (reg_source_4),
-        .b1_i       (reg_source_5),
-        .acc_o      (),
-        .result_o   (acc_result),
-        .done_o     ()
+        .load_en_i  (acc_load),
+        .x_i        (reg_source_1[7:0]),
+        .w_i        (reg_source_2[7:0]),
+        .y_o        (acc_result)
     );
 
     LoadAndStoreUnit #(.XLEN(XLEN)) lsu

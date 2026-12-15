@@ -56,6 +56,11 @@ module tb_AcceleratorCore;
 
     initial
     begin
+        if ($test$plusargs("DUMP"))
+        begin
+            $dumpfile("sim_build/accel.vcd");
+            $dumpvars(0, tb_AcceleratorCore);
+        end
         // Casos dirigidos
         run_case("zeros",           8'sd0,    8'sd0,    8'sd0,    8'sd0);
         run_case("positivos",       8'sd3,    8'sd4,    8'sd5,    8'sd2);     // 12 + 10 = 22

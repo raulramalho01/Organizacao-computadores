@@ -100,6 +100,11 @@ module top
 
     initial
     begin
+        if ($test$plusargs("DUMP"))
+        begin
+            $dumpfile("sim_build/core.vcd");
+            $dumpvars(0, top);
+        end
         expectations_loaded = 1'b0;
         expected_completion_valid = 1'b0;
         if (!$value$plusargs("TERMINATION=%s", termination_mode))

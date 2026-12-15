@@ -20,7 +20,8 @@
         "mshr-h.VerilogHDL",
         "eirikpre.systemverilog",
         "ms-python.python",
-        "dan-c-underwood.riscv"
+        "dan-c-underwood.riscv",
+        "surfer-project.surfer"
       ]
     }
   },

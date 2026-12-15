@@ -12,4 +12,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     gcc-riscv64-unknown-elf \
     && rm -rf /var/lib/apt/lists/*
 
+RUN pip install matplotlib
+
 WORKDIR /workspace

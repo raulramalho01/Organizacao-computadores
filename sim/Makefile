@@ -24,7 +24,7 @@ ACCEL_SRCS := $(SRC_DIR)/AcceleratorCore.sv
 ACCEL_REG_SRCS := $(SRC_DIR)/AcceleratorCore.sv \
                   $(SRC_DIR)/AcceleratorReg.sv
 
-.PHONY: all build build-core build-core-accel build-accel build-accel-reg test test-core test-core-accel test-accel test-accel-reg run-tests run-core run-core-accel run-accel run-accel-reg waves wave-core wave-core-accel wave-accel wave-accel-reg clean
+.PHONY: all build build-core build-core-accel build-accel build-accel-reg build-bench test test-core test-core-accel test-accel test-accel-reg run-tests run-core run-core-accel run-accel run-accel-reg bench plot waves wave-core wave-core-accel wave-accel wave-accel-reg clean
 
 all: test
 
@@ -37,6 +37,8 @@ build-core-accel: $(OUT_DIR)/sim_core_accel.out
 build-accel:      $(OUT_DIR)/sim_accel.out
 
 build-accel-reg:  $(OUT_DIR)/sim_accel_reg.out
+
+build-bench:      $(OUT_DIR)/sim_bench.out
 
 test: test-core test-core-accel test-accel test-accel-reg
 
@@ -100,6 +102,15 @@ $(OUT_DIR)/sim_accel.out: tb_AcceleratorCore.sv $(ACCEL_SRCS) | $(OUT_DIR)
 
 $(OUT_DIR)/sim_accel_reg.out: tb_AcceleratorReg.sv $(ACCEL_REG_SRCS) | $(OUT_DIR)
 	$(SIM_COMPILER) $(SIM_FLAGS) -s tb_AcceleratorReg -o $@ $(ACCEL_REG_SRCS) tb_AcceleratorReg.sv
+
+$(OUT_DIR)/sim_bench.out: tb_benchmark.sv $(CORE_SRCS) | $(OUT_DIR)
+	$(SIM_COMPILER) $(SIM_FLAGS) -s tb_benchmark -o $@ $(CORE_SRCS) tb_benchmark.sv
+
+bench: $(OUT_DIR)/sim_bench.out
+	python3 bench_ula_vs_accel.py
+
+plot:
+	python3 plot_benchmark.py --no-show
 
 $(OUT_DIR)/sim_core.log: $(OUT_DIR)/sim_core.out R_type.txt Data_Memory_Load.txt expected/R_type_expected.txt
 	@$(MAKE) run-core

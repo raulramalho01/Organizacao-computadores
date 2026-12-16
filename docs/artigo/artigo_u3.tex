@@ -1,0 +1,961 @@
+% =============================================================================
+% Artigo: Processador RISC-V RV32I monociclo com miniacelerador de neurônio
+% Disciplina: Organização de Computadores (DIMAp/UFRN)
+%
+% Compilação: pdflatex artigo_u3.tex (duas vezes, para as referências cruzadas).
+% No Overleaf: envie a pasta inteira (artigo_u3.tex, figs/ e ondas/) e
+% compile com pdfLaTeX. Nenhuma opção especial (shell-escape) é necessária.
+%
+% As figuras de forma de onda em ondas/*.tex são geradas a partir dos VCDs da
+% simulação por gen_ondas.py (veja a seção de formas de onda).
+% =============================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[a4paper,margin=2cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\captionsetup{font=small,labelfont=bf}
+\setlist{itemsep=2pt,topsep=4pt}
+
+% ---------------------------------------------------------------- cores GTKWave
+\definecolor{gtkbg}{RGB}{0,0,0}
+\definecolor{gtkpane}{RGB}{40,40,46}
+\definecolor{gtkwave}{RGB}{0,230,0}
+\definecolor{gtkx}{RGB}{230,40,40}
+\definecolor{gtkgrid}{RGB}{45,45,45}
+\definecolor{gtktick}{RGB}{200,200,200}
+\definecolor{gtkmarker}{RGB}{255,200,0}
+
+% ---------------------------------------------------------------- cores gerais
+\definecolor{ula}{RGB}{43,93,155}
+\definecolor{acc}{RGB}{196,98,10}
+\definecolor{codebg}{RGB}{247,247,249}
+
+% ---------------------------------------------------------------- listings
+\lstdefinelanguage{SV}{
+  language=Verilog,
+  morekeywords={logic,always_ff,always_comb,unique,typedef,enum,import,
+                package,endpackage,int,signed},
+  sensitive=true
+}
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  backgroundcolor=\color{codebg},
+  keywordstyle=\color{ula}\bfseries,
+  commentstyle=\color{gray}\itshape,
+  frame=single,
+  rulecolor=\color{gray!40},
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  xleftmargin=1.5em,
+  framexleftmargin=1.5em,
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  captionpos=b,
+  literate={á}{{\'a}}1 {ã}{{\~a}}1 {ç}{{\c{c}}}1 {é}{{\'e}}1 {ê}{{\^e}}1
+           {í}{{\'i}}1 {ó}{{\'o}}1 {õ}{{\~o}}1 {ú}{{\'u}}1 {·}{{$\cdot$}}1
+}
+\renewcommand{\lstlistingname}{Listagem}
+
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\onda}[1]{\resizebox{\linewidth}{!}{\input{ondas/#1.tex}}}
+
+% =============================================================================
+\title{\textbf{Processador RISC-V RV32I monociclo com instruções\\
+personalizadas e miniacelerador de neurônio artificial}\\[4pt]
+\large Organização de Computadores, Unidades 2 e 3}
+
+\author{
+  Raul Ramalho \and Ryan Silvestre \and Rômulo Alves\\[4pt]
+  \small Departamento de Informática e Matemática Aplicada (DIMAp)\\
+  \small Universidade Federal do Rio Grande do Norte (UFRN)
+}
+\date{Dezembro de 2026}
+
+\begin{document}
+\maketitle
+
+% =============================================================================
+\begin{abstract}
+\noindent
+Este artigo descreve a evolução de um processador RISC-V RV32I monociclo
+escrito em SystemVerilog ao longo de duas unidades da disciplina. Na Unidade~2
+o conjunto de instruções ganhou três operações do tipo~R (\code{max},
+\code{sign} e \code{mac}). Na Unidade~3 foi projetado e integrado um
+\emph{miniacelerador de neurônio artificial} que calcula
+$y = \max(0,\, x_1 w_1 + x_2 w_2)$ sobre inteiros de 8~bits com sinal,
+acessado por duas instruções novas, \code{acc\_load} e \code{acc\_exec}.
+O acelerador foi verificado em três níveis (núcleo combinacional, interface com
+registradores e processador completo), somando mais de 1500 verificações
+automáticas sem erros, e as formas de onda confirmam o comportamento ciclo a
+ciclo. Num \emph{benchmark} com até 1000 neurônios, a versão com o acelerador
+executa 25\,\% menos instruções e atinge um \emph{speedup} de
+$1{,}333\times$ em ciclos, exatamente o limite teórico de $4/3$ previsto para
+o projeto.
+\end{abstract}
+
+\noindent\textbf{Palavras-chave:} RISC-V, processador monociclo, SystemVerilog,
+acelerador de hardware, rede neural, ReLU.
+
+% =============================================================================
+\section*{Componentes do grupo}
+
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+\textbf{Integrante} & \textbf{Instituição} \\
+\midrule
+Raul Ramalho     & DIMAp/UFRN \\
+Ryan Silvestre   & DIMAp/UFRN \\
+Rômulo Alves     & DIMAp/UFRN \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% =============================================================================
+\section{Introdução}
+\label{sec:intro}
+
+Aplicações de aprendizado de máquina passam a maior parte do tempo em uma
+mesma conta: somar produtos de entradas por pesos e aplicar uma função de
+ativação. Em um processador de uso geral, cada neurônio vira uma sequência de
+multiplicações, somas e comparações, executadas uma instrução por vez. Uma
+forma clássica de acelerar esse padrão é criar \emph{hardware dedicado},
+acoplado ao processador e acionado por instruções próprias.
+
+O projeto parte de um núcleo RISC-V RV32I monociclo aberto, escrito em
+SystemVerilog~\cite{anbalagan}, e o estende em duas etapas:
+
+\begin{itemize}
+  \item \textbf{Unidade 2 (U2):} três instruções personalizadas do tipo~R,
+        executadas pela própria ULA: \code{max}, \code{sign} e \code{mac}
+        (\emph{multiply-accumulate}).
+  \item \textbf{Unidade 3 (U3):} um miniacelerador de neurônio artificial com
+        dois multiplicadores de 8~bits e ativação ReLU, integrado ao caminho de
+        dados e acionado por \code{acc\_load} e \code{acc\_exec}.
+\end{itemize}
+
+O foco deste artigo é a U3: a especificação e a implementação do acelerador,
+a estratégia de verificação, a leitura das formas de onda e a avaliação do
+ganho de desempenho. A Seção~\ref{sec:u2} resume a U2, que serve de base e de
+\emph{baseline} para a comparação. A Seção~\ref{sec:u3} apresenta o
+acelerador; a Seção~\ref{sec:testes}, os testes; a Seção~\ref{sec:ondas}, as
+formas de onda; a Seção~\ref{sec:desempenho}, o desempenho; e a
+Seção~\ref{sec:discussao} discute limitações e trabalhos futuros.
+
+\subsection{O processador base}
+
+O núcleo é \textbf{monociclo}: busca, decodificação, execução, acesso à
+memória e escrita no banco de registradores (\emph{write-back}) acontecem em um
+único ciclo de clock, então o CPI é~1 para todas as instruções. Não há
+\emph{pipeline}, \emph{hazards} nem \emph{stalls}. Duas consequências guiam
+todo o projeto:
+
+\begin{enumerate}
+  \item \textbf{Ciclos = instruções executadas.} Reduzir instruções é a forma
+        direta de reduzir o tempo de execução.
+  \item \textbf{O período do clock cobre o caminho mais lento.} Qualquer
+        hardware novo precisa responder dentro do ciclo e não pode alongar o
+        caminho crítico de todas as instruções.
+\end{enumerate}
+
+O PC é atualizado na borda de subida do clock e o banco de registradores grava
+na borda de \emph{descida}. A Tabela~\ref{tab:modulos} lista os módulos
+principais.
+
+\begin{table}[H]
+\centering
+\caption{Módulos do processador (pasta \code{src/}).}
+\label{tab:modulos}
+\small
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+\textbf{Módulo} & \textbf{Função} \\
+\midrule
+\code{ProcessorCore.sv}       & Topo do núcleo: liga PC, memórias, controle, ULA, banco de registradores, acelerador e MUX de \emph{write-back}. \\
+\code{CoreControlUnit.sv}     & Unidade de controle: decodifica opcode, \code{funct3} e o bit~30 (\code{funct7}) e gera os sinais de controle. \\
+\code{ArithmeticLogicUnit.sv} & ULA com operações RV32I e, desde a U2, \code{OP\_MAX}, \code{OP\_SIGN} e \code{OP\_MAC}. \\
+\code{RegisterFile.sv}        & 32 registradores de 32~bits; três portas de leitura (rs1, rs2 e rd) e uma de escrita. \\
+\code{ComparatorUnit.sv}      & Comparações de desvio (\code{beq}, \code{blt}\dots) e \code{slt}. \\
+\code{ImmediateSignExtend.sv} & Extensão de sinal dos imediatos (I, S, B, U, J). \\
+\code{LoadStoreUnit.sv}       & Alinhamento de \emph{loads} e \emph{stores} (byte, meia palavra, palavra). \\
+\code{InstructionMemory.sv}, \code{DataMemory.sv} & Memórias de instrução e de dados. \\
+\code{AcceleratorCore.sv}     & \textbf{(U3)} Núcleo combinacional do neurônio. \\
+\code{AcceleratorReg.sv}      & \textbf{(U3)} Registradores do acelerador e seleção de par. \\
+\code{risc\_v\_32\_i\_pkg.sv} & Tipos enumerados (operações da ULA, seletores de MUX). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =============================================================================
+\section{Unidade 2: instruções \code{max}, \code{sign} e \code{mac}}
+\label{sec:u2}
+
+\subsection{Semântica e codificação}
+
+As três instruções usam o formato~R padrão (opcode \code{0110011}) com
+\code{funct7 = 0100000}. Isso reaproveita todo o caminho do tipo~R: porta~A
+recebe rs1, porta~B recebe rs2 e o resultado da ULA volta para rd. Basta
+acrescentar casos ao decodificador, que já separava \code{add}/\code{sub} e
+\code{srl}/\code{sra} pelo bit~30.
+
+\begin{table}[H]
+\centering
+\caption{Instruções da U2.}
+\label{tab:u2}
+\small
+\begin{tabular}{llll}
+\toprule
+\textbf{Instrução} & \textbf{funct3} & \textbf{\{bit30, funct3\}} & \textbf{Semântica} \\
+\midrule
+\code{max rd, rs1, rs2}  & \code{110} & \code{1110} & $rd = (rs1 > rs2)\ ?\ rs1 : rs2$ (com sinal) \\
+\code{sign rd, rs1}      & \code{100} & \code{1100} & $rd = 1,\ -1$ ou $0$, conforme o sinal de rs1 \\
+\code{mac rd, rs1, rs2}  & \code{001} & \code{1001} & $rd = rd + rs1 \cdot rs2$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Os \code{funct3} coincidem com os de \code{or}, \code{xor} e \code{sll}; o que
+distingue as instruções novas é o bit~30. Por isso o programa de teste também
+executa \code{or}, \code{xor} e \code{sll}, para provar que elas continuam
+funcionando.
+
+\subsection{Mudanças no caminho de dados}
+
+\begin{itemize}
+  \item \textbf{ULA:} três novos casos, todos combinacionais:
+\begin{lstlisting}[language=SV,numbers=none]
+OP_MAX:  alu_o = ($signed(a) > $signed(b)) ? a : b;
+OP_SIGN: alu_o = ($signed(a) > 0) ? 1 : (($signed(a) < 0) ? -1 : 0);
+OP_MAC:  alu_o = c + (a * b);
+\end{lstlisting}
+  \item \textbf{Terceira porta de leitura:} o \code{mac} lê três operandos
+        (rs1, rs2 e o próprio rd). O banco de registradores ganhou a porta
+        \code{read\_address\_3\_i}, ligada ao campo rd, e a ULA ganhou a
+        entrada \code{alu\_port\_c\_i}.
+  \item \textbf{Controle:} as três instruções geram os mesmos sinais de um
+        \code{add}, mudando apenas \code{alu\_op\_sel}.
+\end{itemize}
+
+\subsection{Validação da U2}
+
+O testbench \code{top.sv} carrega \code{R\_type.txt} (gerado por
+\code{gen\_programa.py}): o programa original da disciplina mais casos de
+\code{max} (positivo contra negativo, ordem invertida, dois negativos,
+operandos iguais), \code{sign} (positivo, negativo, zero) e \code{mac}
+(acúmulo com produto negativo, \code{rd = rs1 = rs2} e escrita em \code{x0}).
+Ao final, o testbench compara os 32 registradores e as posições de memória
+com \code{expected/R\_type\_expected.txt}. A execução termina com
+\textbf{PASS em 47 ciclos}. As formas de onda dessas instruções estão na
+Seção~\ref{sec:ondas-u2}.
+
+% =============================================================================
+\section{Unidade 3: miniacelerador de neurônio artificial}
+\label{sec:u3}
+
+\subsection{Motivação e histórico}
+
+Um neurônio de duas entradas com ativação ReLU calcula
+\begin{equation}
+  y = \mathrm{ReLU}(x_1 w_1 + x_2 w_2) = \max(0,\; x_1 w_1 + x_2 w_2).
+  \label{eq:neuronio}
+\end{equation}
+Com as instruções da U2, essa conta custa quatro instruções: zerar o
+acumulador, dois \code{mac} e um \code{max} contra \code{x0}.
+
+A primeira versão do acelerador (\code{Accelerator2Mul}, na \code{main}) fazia
+$acc \mathrel{+}= rs1 \cdot rs2 + (rs1{+}1)\cdot(rs2{+}1)$ e precisava de mais
+duas portas de leitura no banco de registradores (para ler $rs1{+}1$ e
+$rs2{+}1$). Na U3 ele foi \textbf{substituído} por um acelerador que
+implementa a Equação~\eqref{eq:neuronio} diretamente, com operandos de 8~bits,
+como em redes neurais quantizadas (int8). As portas extras foram removidas e o
+banco voltou a ter três portas de leitura.
+
+\subsection{Especificação}
+
+\begin{itemize}
+  \item \textbf{Entradas:} dois pares $(x_1, w_1)$ e $(x_2, w_2)$, inteiros de
+        8~bits com sinal ($-128$ a $127$).
+  \item \textbf{Operação:} duas multiplicações $8\times8$ em paralelo
+        (produtos de 16~bits), soma estendida para 32~bits e ReLU.
+  \item \textbf{Saída:} $y$ de 32~bits com sinal, sempre $\geq 0$. O maior
+        valor possível é $(-128)^2 + (-128)^2 = 32768$.
+  \item \textbf{Latência:} nenhuma além do ciclo da instrução. O núcleo é
+        combinacional, sem sinal de ocupado e sem \emph{stall}.
+\end{itemize}
+
+\subsection{Instruções}
+
+As duas instruções novas ocupam combinações de \code{\{bit30, funct3\}} que
+estavam livres depois da U2:
+
+\begin{table}[H]
+\centering
+\caption{Instruções do acelerador (opcode \code{0110011}, funct7 \code{0100000}).}
+\label{tab:isa}
+\small
+\begin{tabularx}{\linewidth}{llX}
+\toprule
+\textbf{Instrução} & \textbf{funct3} & \textbf{Efeito} \\
+\midrule
+\code{acc\_load rs1, rs2} & \code{010} &
+  Grava $(rs1[7{:}0],\ rs2[7{:}0])$ no par apontado por \code{pair\_sel} e
+  alterna \code{pair\_sel}. Não escreve em rd. \\
+\code{acc\_exec rd} & \code{011} &
+  $rd = \max(0,\; x_1 w_1 + x_2 w_2)$, com os pares armazenados. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Um neurônio completo custa \textbf{três instruções}:
+
+\begin{lstlisting}[numbers=none]
+acc_load x1, x2     # par 1: (x1, w1)
+acc_load x3, x4     # par 2: (x2, w2)
+acc_exec x10        # x10 = ReLU(x1*w1 + x2*w2)
+\end{lstlisting}
+
+Como a carga é feita por pares, o acelerador aproveita as duas portas de
+leitura padrão do RISC-V e não exige mudanças no banco de registradores. O
+preço é a segunda instrução de carga.
+
+\subsection{Visão geral da arquitetura}
+
+A Figura~\ref{fig:overview} resume a U3 em um único quadro: o caminho de dados
+com o acelerador, a codificação das instruções, os testes, um trecho das
+formas de onda e o resultado do \emph{benchmark}. A Figura~\ref{fig:comunicacao}
+detalha os sinais trocados entre os módulos.
+
+\begin{figure}[p]
+  \centering
+  \includegraphics[height=0.93\textheight]{figs/u3_como_funciona.pdf}
+  \caption{Visão geral da U3: (1) caminho de dados com o acelerador,
+  (2) codificação, (3) testes, (4) formas de onda do primeiro caso de
+  \code{Accel\_test.txt} e (5) \emph{benchmark} ULA $\times$ acelerador.}
+  \label{fig:overview}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figs/u3_comunicacao.pdf}
+  \caption{Comunicação entre os módulos, com os nomes reais dos sinais.}
+  \label{fig:comunicacao}
+\end{figure}
+
+\subsection{Implementação}
+
+\subsubsection{Núcleo combinacional: \code{AcceleratorCore}}
+
+O núcleo (Listagem~\ref{lst:core}) recebe os quatro operandos e entrega $y$ no
+mesmo ciclo. As multiplicações usam operandos declarados \code{signed}, então
+o produto de 16~bits já sai com sinal; a conversão \code{32'(\dots)} estende o
+sinal antes da soma, o que evita \emph{overflow} no caso extremo
+$32768$. A ReLU é um comparador e um multiplexador.
+
+\begin{lstlisting}[language=SV,caption={Núcleo do acelerador (\code{src/AcceleratorCore.sv}).},label={lst:core}]
+module AcceleratorCore (
+    input  logic signed [7:0]  x1_i, w1_i, x2_i, w2_i,
+    output logic signed [31:0] y_o
+);
+    logic signed [15:0] prod_1, prod_2;
+    logic signed [31:0] sum;
+
+    assign prod_1 = x1_i * w1_i;                  // 8x8 -> 16 bits
+    assign prod_2 = x2_i * w2_i;
+    assign sum    = 32'(prod_1) + 32'(prod_2);    // extensão de sinal
+    assign y_o    = (sum > 32'sd0) ? sum : 32'sd0; // ReLU
+endmodule
+\end{lstlisting}
+
+\subsubsection{Interface com registradores: \code{AcceleratorReg}}
+
+O \code{AcceleratorReg} (Listagem~\ref{lst:reg}) guarda os dois pares em
+quatro registradores de 8~bits e usa um flip-flop, \code{pair\_sel}, para
+saber qual par a próxima carga vai sobrescrever. A saída \code{y\_o} é o
+resultado combinacional do núcleo sobre os pares armazenados, sempre
+disponível para o \code{acc\_exec}.
+
+\begin{lstlisting}[language=SV,caption={Registradores e seleção de par (\code{src/AcceleratorReg.sv}, trecho simplificado).},label={lst:reg}]
+always_ff @(posedge clk_i, posedge reset_i)
+    if (reset_i) begin
+        {x1_reg, w1_reg, x2_reg, w2_reg} <= '0;
+        pair_sel <= 1'b0;
+    end else if (load_en_i) begin
+        if (!pair_sel) begin                       // 1a carga: par 1
+            x1_reg <= x_i;  w1_reg <= w_i;  pair_sel <= 1'b1;
+        end else begin                             // 2a carga: par 2
+            x2_reg <= x_i;  w2_reg <= w_i;  pair_sel <= 1'b0;
+        end
+    end
+
+AcceleratorCore core (.x1_i(x1_reg), .w1_i(w1_reg),
+                      .x2_i(x2_reg), .w2_i(w2_reg), .y_o(y_o));
+\end{lstlisting}
+
+\subsubsection{Integração com o processador}
+
+A integração tocou três módulos:
+
+\begin{itemize}
+  \item \textbf{\code{CoreControlUnit}:} os antigos sinais
+        \code{acc\_valid\_o} e \code{acc\_clear\_o} deram lugar a um único
+        \code{acc\_load\_o}. Em \code{acc\_load} (chave \code{1010}) o
+        controle liga \code{acc\_load\_o} e desliga \code{reg\_write\_enable};
+        em \code{acc\_exec} (chave \code{1011}) seleciona
+        \code{RD\_MUX\_ACC} no \emph{write-back}. A instrução \code{macz} foi
+        removida.
+  \item \textbf{\code{ProcessorCore}:} instancia o \code{AcceleratorReg}
+        com os 8~bits menos significativos de rs1 e rs2 como entradas e liga
+        \code{y\_o} à entrada \code{ACC} do MUX de \emph{write-back}:
+\begin{lstlisting}[language=SV,numbers=none]
+AcceleratorReg accelerator (
+    .clk_i(clk_i), .reset_i(reset_i), .load_en_i(acc_load),
+    .x_i(reg_source_1[7:0]), .w_i(reg_source_2[7:0]), .y_o(acc_result));
+\end{lstlisting}
+  \item \textbf{\code{RegisterFile}:} as portas de leitura 4 e 5, usadas só
+        pelo acelerador antigo, foram removidas.
+\end{itemize}
+
+\paragraph{Temporização.} Em \code{acc\_load}, os registradores do acelerador
+capturam o par na borda de subida que encerra a instrução, junto com a
+atualização do PC. Na instrução seguinte, \code{y\_o} já reflete o par novo.
+Em \code{acc\_exec}, \code{y\_o} passa pelo MUX de \emph{write-back} e é
+gravado em rd na borda de descida, como qualquer instrução do tipo~R. O
+caminho crítico do acelerador (registrador $\rightarrow$ multiplicador
+$8\times8$ $\rightarrow$ somador $\rightarrow$ ReLU $\rightarrow$ MUX)
+parte de registradores locais e não do banco de registradores, e é mais curto
+que o do \code{mac} da ULA, que já contém um multiplicador $32\times32$.
+
+% =============================================================================
+\section{Metodologia de verificação}
+\label{sec:testes}
+
+A verificação foi feita em três níveis, do bloco isolado ao processador
+completo, mais a regressão da U2. Todos os testbenches são autoverificáveis:
+comparam a saída com um modelo de referência ou com valores esperados e
+terminam imprimindo \code{RESULTADO: PASS} ou \code{FAIL}.
+
+\begin{table}[H]
+\centering
+\caption{Testbenches e resultados (Icarus Verilog 11, \code{make test}).}
+\label{tab:testes}
+\small
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{4.7cm}X>{\raggedright\arraybackslash}p{2.2cm}}
+\toprule
+\textbf{Testbench (nível)} & \textbf{O que verifica} & \textbf{Resultado} \\
+\midrule
+\code{tb\_AcceleratorCore.sv}\newline\footnotesize(núcleo isolado) &
+  9 casos dirigidos (zeros, positivos, ReLU zerando, mistos, cancelamento,
+  extremos $-128$ e $127$) e 1000 casos aleatórios, comparados com a função
+  \code{ref\_neuron}. &
+  1009 verificações, 0 erros \\
+\addlinespace
+\code{tb\_AcceleratorReg.sv}\newline\footnotesize(registradores + núcleo) &
+  Reset, carga dos dois pares, \code{load\_en = 0} não altera nada,
+  sobrescrita de um só par, reset no meio da sequência, extremos e 500 cargas
+  aleatórias com \code{load\_en} variando. Um modelo de referência replica os
+  registradores e \code{pair\_sel}. &
+  510 verificações, 0 erros \\
+\addlinespace
+\code{tb\_ProcessorCore\_accel.sv}\newline\code{+ Accel\_test.txt}\newline\footnotesize(processador completo) &
+  Programa com 5 neurônios: caso positivo (119), ReLU zerando (0), dois
+  negativos (60), troca de um só par (10), truncamento de $263$ para $7$ (15),
+  \code{acc\_exec x0} e leitura repetida. Confere memória e registradores
+  \code{x10}--\code{x15}. &
+  PASS em 29 ciclos, 0 erros \\
+\addlinespace
+\code{top.sv + R\_type.txt}\newline\footnotesize(processador completo) &
+  Regressão da U2 (\code{max}, \code{sign}, \code{mac}, \code{or},
+  \code{xor}, \code{sll}, \code{lw}) com 3 casos do acelerador; compara os
+  32 registradores e a memória com o gabarito. &
+  PASS em 47 ciclos \\
+\addlinespace
+\code{tb\_benchmark.sv}\newline\footnotesize(processador completo) &
+  Executa um programa qualquer (\code{+PROG=}) e conta os ciclos até o
+  \code{jal x0, 0} final. Usado na Seção~\ref{sec:desempenho}. &
+  ---\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Ferramentas.} Os testes rodam com Icarus Verilog~\cite{iverilog}
+(\code{iverilog -g2012} e \code{vvp}) dentro de um \emph{devcontainer} com
+\code{iverilog}, GTKWave~\cite{gtkwave}, Verilator e Python. Os programas de
+teste são gerados por scripts Python (\code{gen\_programa.py} e
+\code{gen\_accel\_programa.py}), que montam as palavras de instrução a partir
+dos campos do formato~R, evitando erros de codificação manual. O
+\code{sim/Makefile} oferece \code{make test} (todos os testes),
+\code{make waves} (gera os VCDs) e \code{make bench} (desempenho).
+
+% =============================================================================
+\section{Formas de onda}
+\label{sec:ondas}
+
+Todos os testbenches aceitam o argumento \code{+DUMP}, que grava um arquivo
+VCD em \code{sim/sim\_build/}. O comando \code{make waves} gera os quatro
+arquivos, que podem ser abertos no GTKWave
+(\code{gtkwave sim\_build/core\_accel.vcd}). As figuras desta seção foram
+desenhadas diretamente a partir desses VCDs pelo script
+\code{docs/artigo/gen\_ondas.py}, no mesmo estilo do GTKWave: fundo preto,
+sinais de 1~bit como linhas e barramentos como hexágonos com o valor dentro.
+Valores \code{z} (alta impedância) e \code{x} (indefinido) aparecem em
+vermelho. Os barramentos de dados estão em decimal com sinal; o PC em
+hexadecimal; e a instrução, traduzida para o mnemônico, como faz um filtro de
+tradução do GTKWave. As linhas verticais marcam as bordas de subida do clock
+(período de 10~ns).
+
+\subsection{Núcleo combinacional}
+
+\begin{figure}[H]
+  \centering
+  \onda{onda_core}
+  \caption{\code{tb\_AcceleratorCore}: os 9 casos dirigidos, um por
+  nanossegundo.}
+  \label{fig:onda-core}
+\end{figure}
+
+\paragraph{Interpretação.} Como o núcleo é combinacional, cada mudança nas
+entradas aparece imediatamente em \code{prod\_1}, \code{prod\_2}, \code{sum}
+e \code{y}, sem esperar clock. Os casos mostram as três situações da ReLU:
+\begin{itemize}
+  \item $3\cdot4 + 5\cdot2 = 22$: soma positiva, $y = \mathit{sum}$.
+  \item $-12 - 10 = -22$ e $6 - 20 = -14$: soma negativa, $y = 0$.
+  \item $21 - 21 = 0$: o limite, $y = 0$.
+\end{itemize}
+O caso $(-128)\cdot(-128) + (-128)\cdot(-128) = 32768$ é o mais importante:
+cada produto cabe em 16~bits (16384), mas a soma não caberia. A extensão de
+sinal para 32~bits antes da soma garante o valor correto. Em
+$-128\cdot127\cdot2 = -32512$, a soma é negativa e a ReLU zera a saída.
+
+\subsection{Registradores e seleção de par}
+
+\begin{figure}[H]
+  \centering
+  \onda{onda_reg}
+  \caption{\code{tb\_AcceleratorReg}: reset, duas cargas, carga desabilitada e
+  sobrescritas parciais.}
+  \label{fig:onda-reg}
+\end{figure}
+
+\paragraph{Interpretação.} Depois do reset, todos os registradores e
+\code{pair\_sel} valem~0, e $y_o = 0$.
+\begin{enumerate}
+  \item Com \code{load\_en = 1} e $(x, w) = (3, 4)$, a borda de subida em
+        15~ns grava o par~1 e \code{pair\_sel} vai para~1. $y_o$ passa a
+        $3\cdot4 + 0 = 12$: com o par~2 ainda zerado, o núcleo mostra a
+        conta parcial.
+  \item A carga $(5, 2)$ em 35~ns vai para o par~2, \code{pair\_sel} volta
+        a~0 e $y_o = 12 + 10 = 22$.
+  \item Entre 45 e 65~ns, $x$ e $w$ mudam para $(-50, 50)$, mas
+        \code{load\_en = 0}: nenhum registrador muda. Isso prova que o
+        acelerador só reage à instrução \code{acc\_load}.
+  \item As cargas $(-3, 4)$ e $(-6, -3)$ sobrescrevem um par de cada vez.
+        Após a primeira, $-12 + 10 = -2$ e a ReLU dá~0; após a segunda,
+        $-12 + 18 = 6$.
+\end{enumerate}
+
+\subsection{Acelerador dentro do processador}
+
+As Figuras~\ref{fig:onda-proc1}--\ref{fig:onda-proc3} mostram a execução de
+\code{Accel\_test.txt} depois das oito instruções \code{addi} que preparam os
+operandos ($x_1 = 5$, $x_2 = 12$, $x_3 = 7$, $x_4 = -3$, $x_5 = -10$,
+$x_6 = -5$, $x_7 = 4$ e $x_8 = 263$). Os sinais do acelerador são internos ao
+\code{ProcessorCore} (\code{dut.accelerator.*}); \code{regfile.rd} e
+\code{regfile.wdata} são o endereço e o dado na porta de escrita do banco de
+registradores, e \code{dmem.*}, a porta de escrita da memória de dados.
+
+\begin{figure}[H]
+  \centering
+  \onda{onda_proc_1}
+  \caption{Casos 1 e 2 de \code{Accel\_test.txt}: $\mathrm{ReLU}(7\cdot5 + 7\cdot12) = 119$
+  e $\mathrm{ReLU}(7\cdot5 - 3\cdot12) = 0$.}
+  \label{fig:onda-proc1}
+\end{figure}
+
+\paragraph{Interpretação (Figura~\ref{fig:onda-proc1}).}
+\begin{itemize}
+  \item \textbf{\code{acc\_load x3, x1}} (PC \code{0x20}): a unidade de
+        controle liga \code{acc\_load\_o} durante o ciclo inteiro e
+        \code{reg\_write\_enable} fica em~0, então nenhum registrador do banco
+        é escrito (\code{regfile.wdata} fica em \code{z}, porque o MUX de
+        \emph{write-back} recebe \code{N\_A}). Na borda de subida seguinte,
+        $x_1 = 7$ e $w_1 = 5$ entram no acelerador e \code{pair\_sel} vai
+        para~1.
+  \item \textbf{\code{acc\_load x3, x2}}: grava o par~2 $(7, 12)$. Durante
+        esse ciclo, \code{acc\_result} mostra~35, a conta parcial com o par~2
+        ainda zerado. Esse valor nunca chega a um registrador, porque só o
+        \code{acc\_exec} lê a saída.
+  \item \textbf{\code{acc\_exec x10}}: \code{reg\_write\_data\_sel = ACC} e
+        \code{reg\_write\_enable = 1}; o banco grava $119$ em \code{x10} e o
+        \code{sw} seguinte leva o valor à memória
+        (\code{dmem.write\_data = 119}).
+  \item No segundo caso, só \code{x4} muda ($-3$). O \code{acc\_load x3, x1}
+        regrava o mesmo par~1, e o \code{acc\_load x4, x2} troca o par~2 para
+        $(-3, 12)$. A soma é $35 - 36 = -1$ e \code{acc\_exec x11} grava~0:
+        a ReLU funcionando dentro do processador.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \onda{onda_proc_2}
+  \caption{Casos 3 e 4: dois negativos ($60$) e troca de um só par ($10$).}
+  \label{fig:onda-proc2}
+\end{figure}
+
+\paragraph{Interpretação (Figura~\ref{fig:onda-proc2}).} No caso~3,
+$(-3)(-10) + (-10)(-3) = 60$: o produto de negativos é positivo, o que
+confirma a multiplicação com sinal. No caso~4 há \textbf{um único}
+\code{acc\_load x6, x7}: o par~1 vira $(-5, 4)$ e o par~2 continua
+$(-10, -3)$, então $\mathrm{ReLU}(-20 + 30) = 10$. A figura também mostra o
+\code{acc\_load x8, x1} do caso~5: como \code{pair\_sel} estava em~1, a carga
+vai para o par~2. Isso evidencia que \code{pair\_sel} guarda estado entre
+neurônios e que o software precisa manter as cargas em pares.
+
+\begin{figure}[H]
+  \centering
+  \onda{onda_proc_3}
+  \caption{Caso 5 (truncamento), \code{acc\_exec x0}, leitura repetida e fim
+  do programa.}
+  \label{fig:onda-proc3}
+\end{figure}
+
+\paragraph{Interpretação (Figura~\ref{fig:onda-proc3}).} O registrador
+\code{x8} vale $263 = \mathtt{0x107}$, mas só os 8~bits menos
+significativos entram no acelerador: $x_2 = \mathtt{0x07} = 7$. O resultado é
+$\mathrm{ReLU}(-5\cdot4 + 7\cdot5) = 15$. Em seguida, \code{acc\_exec x0}
+ativa a escrita com rd~$=0$, mas o banco de registradores a ignora, e o
+\code{sw x0} grava~0 na memória. O último \code{acc\_exec x15} lê de novo~15,
+porque o acelerador mantém o estado até a próxima carga. O \code{sw x15, 0(x0)}
+grava o sentinela que encerra o teste e o PC para em \code{jal x0, 0}.
+
+\subsection{Instruções da U2}
+\label{sec:ondas-u2}
+
+\begin{figure}[H]
+  \centering
+  \onda{onda_u2_max_sign}
+  \caption{\code{top.sv}: instruções \code{max} e \code{sign}
+  ($x_{13} = 7$, $x_{14} = -3$, $x_{16} = -10$).}
+  \label{fig:onda-u2a}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \onda{onda_u2_mac}
+  \caption{\code{top.sv}: instruções \code{mac}, incluindo o caso
+  \code{rd = rs1 = rs2}.}
+  \label{fig:onda-u2b}
+\end{figure}
+
+\paragraph{Interpretação.} Na Figura~\ref{fig:onda-u2a}, \code{max x17, x13, x14}
+devolve~7: a comparação é com sinal (sem sinal, $-3 = \mathtt{0xFFFFFFFD}$
+venceria). \code{max x19, x14, x16} devolve $-3$, o maior de dois negativos.
+\code{sign} devolve $1$, $-1$ e $0$. A porta~C (\code{alu.c}) mostra \code{x}
+em vermelho nessas instruções: ela sempre lê o registrador rd, que ainda não
+foi escrito, mas só \code{OP\_MAC} usa esse valor.
+
+Na Figura~\ref{fig:onda-u2b}, \code{mac x24, x13, x1} calcula
+$10 + 7\cdot5 = 45$. No meio do ciclo, \code{alu\_o} muda para~80: na borda de
+descida o banco grava $45$ em \code{x24}, a porta~C passa a ler o valor novo e
+a ULA recalcula $45 + 35$. Esse valor nunca é gravado, porque a próxima
+escrita só aconteceria na descida seguinte e, antes disso, a borda de subida
+já troca a instrução. O mesmo efeito aparece nos outros \code{mac}
+($30 \rightarrow 15$ e $39 \rightarrow 48$). Em \code{mac x27, x27, x27} as
+três leituras pegam o valor antigo~3 e o resultado é $3 + 3\cdot3 = 12$.
+
+% =============================================================================
+\section{Avaliação de desempenho}
+\label{sec:desempenho}
+
+\subsection{Metodologia}
+
+A \emph{baseline} é o próprio processador executando o neurônio só com
+instruções da ULA (já incluindo o \code{mac} e o \code{max} da U2). Para cada
+quantidade $N$ de neurônios, o script \code{bench\_ula\_vs\_accel.py} gera
+dois programas equivalentes, com os mesmos operandos aleatórios de 8~bits
+(semente 42):
+
+\begin{center}
+\begin{minipage}{0.47\linewidth}
+\begin{lstlisting}[numbers=none,title={\textcolor{ula}{\textbf{ULA: 4 instruções}}}]
+addi x10, x0, 0
+mac  x10, x1, x2
+mac  x10, x3, x4
+max  x10, x10, x0
+\end{lstlisting}
+\end{minipage}\hfill
+\begin{minipage}{0.47\linewidth}
+\begin{lstlisting}[numbers=none,title={\textcolor{acc}{\textbf{Acelerador: 3 instruções}}}]
+acc_load x1, x2
+acc_load x3, x4
+acc_exec x10
+
+\end{lstlisting}
+\end{minipage}
+\end{center}
+
+Os dois programas começam com quatro \code{addi} que carregam os operandos e
+terminam em \code{jal x0, 0}. O testbench \code{tb\_benchmark.sv} conta os
+ciclos até essa instrução. Cada tamanho ($N = 10$ a $1000$) foi executado
+100~vezes, e o script também mediu o tempo de relógio do simulador
+\code{vvp}.
+
+\subsection{Modelo analítico}
+
+Como o CPI é~1, o número de ciclos é o número de instruções até o
+\code{jal} final:
+\begin{equation}
+  C_{\text{ULA}}(N) = 4N + 4, \qquad
+  C_{\text{acc}}(N) = 3N + 4, \qquad
+  S(N) = \frac{4N + 4}{3N + 4} \xrightarrow{\;N\to\infty\;} \frac{4}{3} \approx 1{,}333.
+  \label{eq:speedup}
+\end{equation}
+O termo constante (os \code{addi} de preparação) dilui o ganho quando $N$ é
+pequeno.
+
+\subsection{Resultados}
+
+\begin{table}[H]
+\centering
+\caption{Resultados do \emph{benchmark} (média de 100 execuções;
+clock de 10~ns). O \emph{speedup} de simulação é a razão entre os tempos de
+relógio do \code{vvp}.}
+\label{tab:bench}
+\small
+\begin{tabular}{rrrrrrr}
+\toprule
+& \multicolumn{2}{c}{\textbf{Ciclos}} & \multicolumn{2}{c}{\textbf{Tempo de hardware}} & \multicolumn{2}{c}{\textbf{Speedup}} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+$N$ & ULA & Acel. & ULA ($\mu$s) & Acel. ($\mu$s) & ciclos & simulação \\
+\midrule
+10   &   44 &   34 &  0,44 &  0,34 & 1,294 & 1,007 \\
+20   &   84 &   64 &  0,84 &  0,64 & 1,312 & 1,026 \\
+50   &  204 &  154 &  2,04 &  1,54 & 1,325 & 1,049 \\
+100  &  404 &  304 &  4,04 &  3,04 & 1,329 & 1,140 \\
+200  &  804 &  604 &  8,04 &  6,04 & 1,331 & 1,209 \\
+500  & 2004 & 1504 & 20,04 & 15,04 & 1,332 & 1,215 \\
+1000 & 4004 & 3004 & 40,04 & 30,04 & \textbf{1,333} & 1,380 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=\linewidth, height=5.6cm,
+  xlabel={Neurônios ($N$)}, ylabel={Ciclos},
+  xmin=0, xmax=1050, ymin=0,
+  legend pos=north west, legend style={font=\footnotesize},
+  tick label style={font=\footnotesize}, label style={font=\footnotesize},
+  scaled y ticks=false,
+  yticklabel style={/pgf/number format/.cd,use comma,1000 sep={.}},
+  grid=major, grid style={gray!20}]
+\addplot[ula, thick, mark=*, mark size=1.2pt] coordinates {
+  (10,44) (20,84) (30,124) (40,164) (50,204) (60,244) (70,284) (80,324)
+  (90,364) (100,404) (150,604) (200,804) (250,1004) (300,1204) (350,1404)
+  (400,1604) (450,1804) (500,2004) (1000,4004)};
+\addlegendentry{ULA}
+\addplot[acc, thick, mark=square*, mark size=1.2pt] coordinates {
+  (10,34) (20,64) (30,94) (40,124) (50,154) (60,184) (70,214) (80,244)
+  (90,274) (100,304) (150,454) (200,604) (250,754) (300,904) (350,1054)
+  (400,1204) (450,1354) (500,1504) (1000,3004)};
+\addlegendentry{Acelerador}
+\end{axis}
+\end{tikzpicture}
+\caption{Ciclos até o fim do programa.}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=\linewidth, height=5.6cm,
+  xlabel={Neurônios ($N$)}, ylabel={Speedup},
+  xmode=log, xmin=8, xmax=1200, ymin=0.95, ymax=1.42,
+  legend pos=south east, legend style={font=\footnotesize},
+  tick label style={font=\footnotesize}, label style={font=\footnotesize},
+  yticklabel style={/pgf/number format/.cd,fixed,precision=2,use comma},
+  grid=major, grid style={gray!20}]
+\addplot[black, dashed, domain=8:1200, samples=80] {(4*x+4)/(3*x+4)};
+\addlegendentry{modelo $(4N{+}4)/(3N{+}4)$}
+\addplot[acc, thick, mark=square*, mark size=1.2pt, only marks] coordinates {
+  (10,1.294) (20,1.312) (30,1.319) (40,1.323) (50,1.325) (60,1.326)
+  (70,1.327) (80,1.328) (90,1.328) (100,1.329) (150,1.330) (200,1.331)
+  (250,1.332) (300,1.332) (350,1.332) (400,1.332) (450,1.332) (500,1.332)
+  (1000,1.333)};
+\addlegendentry{medido (ciclos)}
+\addplot[gray, thick, mark=o, mark size=1.2pt] coordinates {
+  (10,1.007) (20,1.026) (30,1.042) (40,1.053) (50,1.049) (60,1.072)
+  (70,1.083) (80,1.098) (90,1.115) (100,1.140) (150,1.164) (200,1.209)
+  (250,1.243) (300,1.274) (350,1.274) (400,1.313) (450,1.280) (500,1.215)
+  (1000,1.380)};
+\addlegendentry{tempo de simulação}
+\end{axis}
+\end{tikzpicture}
+\caption{\emph{Speedup} medido e modelo analítico.}
+\end{subfigure}
+\caption{Desempenho da ULA e do acelerador em função do número de neurônios.}
+\label{fig:bench}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.72\linewidth]{figs/benchmark_ula_vs_accel.png}
+  \caption{Tempo médio de simulação no \code{vvp} ($\pm$ desvio padrão),
+  com ajuste polinomial (\code{plot\_benchmark.py}).}
+  \label{fig:bench-sim}
+\end{figure}
+
+\subsection{Análise}
+
+\begin{enumerate}
+  \item \textbf{O ganho em ciclos segue exatamente o modelo.} Todos os pontos
+        da Tabela~\ref{tab:bench} coincidem com a Equação~\eqref{eq:speedup}:
+        o \emph{speedup} sobe de $1{,}294\times$ ($N = 10$) para
+        $1{,}333\times$ ($N = 1000$), o limite de $4/3$. Em termos de
+        instruções, o acelerador elimina 25\,\% do trabalho por neurônio.
+        Os ciclos não variam entre as 100 repetições, como esperado em um
+        processador sem caches nem desvios dependentes de dados.
+  \item \textbf{O tempo de simulação não mede o hardware.} O tempo de relógio
+        do \code{vvp} inclui cerca de 19~ms fixos de inicialização do
+        simulador e varia com a carga da máquina, como mostram os desvios na
+        Figura~\ref{fig:bench-sim}. Por isso o \emph{speedup} de simulação
+        parte de $1{,}007\times$ e oscila. Ele confirma a tendência, mas o
+        número que caracteriza o acelerador é o de ciclos.
+  \item \textbf{De ciclos para tempo.} O tempo de hardware da
+        Tabela~\ref{tab:bench} supõe o mesmo período de clock (10~ns) nas
+        duas versões. A suposição é razoável: o acelerador acrescenta um
+        caminho (multiplicador $8\times8$, somador e ReLU) mais curto que o do
+        \code{mac} da ULA ($32\times32$), que já existe nas duas versões.
+        Uma síntese em FPGA confirmaria isso com números de frequência máxima
+        e área, o que não foi feito neste trabalho.
+  \item \textbf{O gargalo é a carga de operandos.} Duas das três instruções
+        do acelerador são \code{acc\_load}. A limitação vem de usar só as
+        duas portas de leitura padrão, uma escolha deliberada para não
+        aumentar o banco de registradores.
+\end{enumerate}
+
+% =============================================================================
+\section{Discussão, limitações e trabalhos futuros}
+\label{sec:discussao}
+
+\paragraph{Decisões de projeto.} O acelerador da U3 troca generalidade por
+simplicidade: opera só em int8, tem estado mínimo (quatro bytes e um bit) e
+não exige portas extras no banco de registradores nem mudanças no
+\emph{pipeline} (que não existe). Isso o torna fácil de integrar e de
+verificar, ao custo de uma instrução de carga a mais por neurônio.
+
+\paragraph{Limitações conhecidas.}
+\begin{itemize}
+  \item \code{pair\_sel} não é visível para o software e só volta a~0 com
+        reset. Um número ímpar de \code{acc\_load} desalinha os pares
+        seguintes (Figura~\ref{fig:onda-proc2}).
+  \item Os operandos são truncados para 8~bits sem aviso, como mostra o caso
+        $263 \rightarrow 7$.
+  \item O \emph{benchmark} conta ciclos, mas não confere se as duas versões
+        produzem o mesmo resultado. Com operandos entre $-128$ e $127$ elas
+        coincidem, mas a verificação não é automática.
+  \item Não houve síntese: área, frequência máxima e potência não foram
+        medidas.
+\end{itemize}
+
+\paragraph{Trabalhos futuros.} A Tabela~\ref{tab:futuro} resume formas de
+atacar o gargalo de carga.
+
+\begin{table}[H]
+\centering
+\caption{Propostas para aumentar o ganho do acelerador.}
+\label{tab:futuro}
+\small
+\begin{tabularx}{\linewidth}{Xcc}
+\toprule
+\textbf{Proposta} & \textbf{Instr./neurônio} & \textbf{Speedup teórico} \\
+\midrule
+Atual (\code{acc\_load} $\times 2$ + \code{acc\_exec}) & 3 & $1{,}33\times$ \\
+Empacotar os quatro bytes: $rs1 = \{x_2, x_1\}$, $rs2 = \{w_2, w_1\}$; um
+\code{acc\_load} carrega os dois pares & 2 & $2{,}0\times$ \\
+Pesos estacionários: carregar $w_1, w_2$ uma vez e enviar só as entradas &
+  2 & $2{,}0\times$ \\
+Fundir a segunda carga com a execução (a instrução já escreve rd) &
+  2 & $2{,}0\times$ \\
+Pesos estacionários + entradas empacotadas + execução fundida &
+  1 & $4{,}0\times$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =============================================================================
+\section{Conclusão}
+\label{sec:conclusao}
+
+O trabalho estendeu um processador RISC-V RV32I monociclo em duas etapas. A
+U2 acrescentou \code{max}, \code{sign} e \code{mac} à ULA, com uma terceira
+porta de leitura no banco de registradores. A U3 projetou, implementou e
+integrou um miniacelerador de neurônio artificial int8 com ReLU, acessado por
+\code{acc\_load} e \code{acc\_exec}, e simplificou o banco de registradores ao
+remover as portas extras do acelerador anterior.
+
+A verificação em três níveis (núcleo, registradores e processador completo)
+somou mais de 1500 verificações automáticas sem erros, e as formas de onda
+confirmam ciclo a ciclo o comportamento esperado: carga por pares, saída
+combinacional, ReLU, truncamento para 8~bits e proteção de \code{x0}. No
+\emph{benchmark}, o acelerador reduz em 25\,\% as instruções por neurônio e
+atinge $1{,}333\times$ de \emph{speedup} em ciclos, o limite teórico do
+projeto. O próximo passo natural é reduzir o custo de carga, empacotando os
+operandos de 8~bits, o que dobraria o ganho.
+
+% =============================================================================
+\begin{thebibliography}{9}
+
+\bibitem{riscv}
+A.~Waterman e K.~Asanović (eds.).
+\newblock \emph{The RISC-V Instruction Set Manual, Volume I: Unprivileged ISA}.
+\newblock RISC-V International, 2019.
+
+\bibitem{patterson}
+D.~A. Patterson e J.~L. Hennessy.
+\newblock \emph{Computer Organization and Design RISC-V Edition: The Hardware
+Software Interface}.
+\newblock Morgan Kaufmann, 2ª ed., 2020.
+
+\bibitem{anbalagan}
+H.~Anbalagan.
+\newblock \emph{RISC-V RV32I single-cycle core em SystemVerilog}.
+\newblock Código aberto, licença GPL-3.0, 2022.
+
+\bibitem{iverilog}
+S.~Williams.
+\newblock \emph{Icarus Verilog}.
+\newblock \url{https://steveicarus.github.io/iverilog/}.
+
+\bibitem{gtkwave}
+T.~Bybell.
+\newblock \emph{GTKWave: a fully featured GTK+ based wave viewer}.
+\newblock \url{https://gtkwave.sourceforge.net/}.
+
+\end{thebibliography}
+
+\end{document}

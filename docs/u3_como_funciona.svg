@@ -1,0 +1,359 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="2330" viewBox="0 0 1400 2330" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<defs>
+<marker id="ah-555" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker>
+<marker id="ah-2b5d9b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2b5d9b"/></marker>
+<marker id="ah-c4620a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c4620a"/></marker>
+<marker id="ah-2f7d43" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f7d43"/></marker>
+<marker id="ah-6a4a9c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6a4a9c"/></marker>
+<marker id="ah-1d1d1f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d1d1f"/></marker>
+</defs>
+<rect width="1400" height="2330" fill="#fff"/>
+<text x="700.0" y="40" font-size="24" fill="#1d1d1f" font-weight="bold" text-anchor="middle">Branch u3: RISC-V RV32I monociclo + miniacelerador de neurônio int8 + ReLU</text>
+<text x="700.0" y="64" font-size="13.5" fill="#555" font-weight="normal" text-anchor="middle">y = max(0, x1·w1 + x2·w2)   ·   instruções novas: acc_load rs1, rs2  e  acc_exec rd   ·   commits 92a15fa → 8850a19</text>
+<rect x="290" y="76" width="16" height="12" rx="3" fill="#e8f0fb" stroke="#2b5d9b" stroke-width="1.5"/>
+<text x="312" y="87" font-size="12" fill="#1d1d1f" font-weight="normal" text-anchor="start">núcleo do kit (alterado na U2)</text>
+<rect x="505" y="76" width="16" height="12" rx="3" fill="#fff1e3" stroke="#c4620a" stroke-width="1.5"/>
+<text x="527" y="87" font-size="12" fill="#1d1d1f" font-weight="normal" text-anchor="start">novo na U3 (acelerador)</text>
+<rect x="720" y="76" width="16" height="12" rx="3" fill="#e7f5ea" stroke="#2f7d43" stroke-width="1.5"/>
+<text x="742" y="87" font-size="12" fill="#1d1d1f" font-weight="normal" text-anchor="start">testbench / teste</text>
+<rect x="935" y="76" width="16" height="12" rx="3" fill="#f1ecfa" stroke="#6a4a9c" stroke-width="1.5"/>
+<text x="957" y="87" font-size="12" fill="#1d1d1f" font-weight="normal" text-anchor="start">benchmark</text>
+<rect x="20" y="104" width="1360" height="34" rx="6" fill="#1d1d1f"/>
+<text x="36" y="127" font-size="17" fill="#fff" font-weight="bold" text-anchor="start">1  Caminho de dados: onde o acelerador entra</text>
+<text x="1364" y="127" font-size="12" fill="#ccc" font-weight="normal" text-anchor="end">src/ProcessorCore.sv instancia tudo</text>
+<rect x="40" y="184" width="120" height="60" rx="8" fill="#e8f0fb" stroke="#2b5d9b" stroke-width="1.8"/>
+<text x="100.0" y="204" font-size="14" fill="#2b5d9b" font-weight="bold" text-anchor="middle">PC</text>
+<text x="100.0" y="222" font-size="11.5" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">PC &lt;= PC+4 / ALU</text>
+<rect x="40" y="284" width="120" height="76" rx="8" fill="#f3f3f3" stroke="#555" stroke-width="1.8"/>
+<text x="100.0" y="304" font-size="14" fill="#555" font-weight="bold" text-anchor="middle">Memória de</text>
+<text x="100.0" y="322" font-size="11.5" fill="#1d1d1f" font-weight="normal" text-anchor="middle">instruções</text>
+<text x="100.0" y="337" font-size="11.5" fill="#1d1d1f" font-weight="normal" text-anchor="middle">(no testbench:</text>
+<text x="100.0" y="352" font-size="11.5" fill="#1d1d1f" font-weight="normal" text-anchor="middle">imem[])</text>
+<polyline points="100,244 100,284" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#ah-555)"/>
+<polyline points="160,322 230,322" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#ah-555)"/>
+<text x="168" y="314" font-size="11" fill="#555" font-weight="normal" text-anchor="start" font-family="monospace">instr</text>
+<rect x="420" y="154" width="300" height="96" rx="8" fill="#e8f0fb" stroke="#2b5d9b" stroke-width="1.8"/>
+<text x="570.0" y="174" font-size="14" fill="#2b5d9b" font-weight="bold" text-anchor="middle">CoreControlUnit.sv</text>
+<text x="570.0" y="192" font-size="11" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">opcode 0110011, funct7[5]=1</text>
+<text x="570.0" y="207" font-size="11" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">funct3 010 → acc_load_o = 1, reg_write = 0</text>
+<text x="570.0" y="222" font-size="11" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">funct3 011 → reg_write_data_sel = RD_MUX_ACC</text>
+<polyline points="250,322 250,202 420,202" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#ah-555)"/>
+<text x="258" y="194" font-size="11" fill="#555" font-weight="normal" text-anchor="start" font-family="monospace">[6:0] [14:12] [30]</text>
+<rect x="230" y="284" width="170" height="150" rx="8" fill="#e8f0fb" stroke="#2b5d9b" stroke-width="1.8"/>
+<text x="315.0" y="304" font-size="14" fill="#2b5d9b" font-weight="bold" text-anchor="middle">RegisterFile.sv</text>
+<text x="315.0" y="322" font-size="11" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">3 portas de leitura</text>
+<text x="315.0" y="337" font-size="11" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">rs1 = [19:15]</text>
+<text x="315.0" y="352" font-size="11" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">rs2 = [24:20]</text>
+<text x="315.0" y="367" font-size="11" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">rs3 = [11:7] (mac)</text>
+<text x="315.0" y="382" font-size="11" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">escrita na borda de</text>
+<text x="315.0" y="397" font-size="11" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">DESCIDA do clk</text>
+<rect x="230" y="454" width="170" height="50" rx="8" fill="#e8f0fb" stroke="#2b5d9b" stroke-width="1.8"/>
+<text x="315.0" y="474" font-size="12.5" fill="#2b5d9b" font-weight="bold" text-anchor="middle">ImmediateSignExtend</text>
+<rect x="500" y="284" width="190" height="110" rx="8" fill="#e8f0fb" stroke="#2b5d9b" stroke-width="1.8"/>
+<text x="595.0" y="304" font-size="13" fill="#2b5d9b" font-weight="bold" text-anchor="middle">ArithmeticLogicUnit</text>
+<text x="595.0" y="322" font-size="11" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">add, sub, and, or…</text>
+<text x="595.0" y="337" font-size="11" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">max  (U2)</text>
+<text x="595.0" y="352" font-size="11" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">sign (U2)</text>
+<text x="595.0" y="367" font-size="11" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">mac = rs3 + rs1·rs2 (U2)</text>
+<rect x="500" y="409" width="190" height="44" rx="8" fill="#e8f0fb" stroke="#2b5d9b" stroke-width="1.8"/>
+<text x="595.0" y="429" font-size="12.5" fill="#2b5d9b" font-weight="bold" text-anchor="middle">ComparatorUnit</text>
+<rect x="470" y="474" width="420" height="218" rx="10" fill="#fff1e3" stroke="#c4620a" stroke-width="2.4"/>
+<text x="680.0" y="496" font-size="14.5" fill="#c4620a" font-weight="bold" text-anchor="middle">AcceleratorReg.sv  (instância “accelerator”)</text>
+<text x="484" y="518" font-size="11" fill="#1d1d1f" font-weight="normal" text-anchor="start" font-family="monospace">always_ff @(posedge clk): se load_en_i (acc_load):</text>
+<text x="484" y="533" font-size="11" fill="#1d1d1f" font-weight="normal" text-anchor="start" font-family="monospace">  pair_sel=0 → (x1,w1) &lt;= (x_i,w_i); pair_sel &lt;= 1</text>
+<text x="484" y="548" font-size="11" fill="#1d1d1f" font-weight="normal" text-anchor="start" font-family="monospace">  pair_sel=1 → (x2,w2) &lt;= (x_i,w_i); pair_sel &lt;= 0</text>
+<rect x="484" y="560" width="74" height="22" rx="3" fill="#fff" stroke="#c4620a"/>
+<text x="521" y="575" font-size="11" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">x1_reg</text>
+<rect x="484" y="586" width="74" height="22" rx="3" fill="#fff" stroke="#c4620a"/>
+<text x="521" y="601" font-size="11" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">w1_reg</text>
+<rect x="484" y="612" width="74" height="22" rx="3" fill="#fff" stroke="#c4620a"/>
+<text x="521" y="627" font-size="11" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">x2_reg</text>
+<rect x="484" y="638" width="74" height="22" rx="3" fill="#fff" stroke="#c4620a"/>
+<text x="521" y="653" font-size="11" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">w2_reg</text>
+<rect x="484" y="662" width="74" height="0"/>
+<rect x="590" y="558" width="286" height="104" rx="8" fill="#fff" stroke="#c4620a" stroke-width="1.8"/>
+<text x="733.0" y="578" font-size="13" fill="#c4620a" font-weight="bold" text-anchor="middle">AcceleratorCore.sv (comb.)</text>
+<text x="733.0" y="596" font-size="11" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">p1 = x1·w1  (8×8 → 16 bits)</text>
+<text x="733.0" y="611" font-size="11" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">p2 = x2·w2  (8×8 → 16 bits)</text>
+<text x="733.0" y="626" font-size="11" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">sum = 32&#x27;(p1) + 32&#x27;(p2)</text>
+<text x="733.0" y="641" font-size="11" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">y_o = sum &gt; 0 ? sum : 0   (ReLU)</text>
+<polyline points="558,610 590,610" fill="none" stroke="#c4620a" stroke-width="1.6" marker-end="url(#ah-c4620a)"/>
+<polyline points="400,329 440,329 440,594 470,594" fill="none" stroke="#c4620a" stroke-width="1.6" marker-end="url(#ah-c4620a)"/>
+<text x="434" y="587" font-size="11" fill="#c4620a" font-weight="normal" text-anchor="end" font-family="monospace">rs1[7:0] → x_i</text>
+<polyline points="400,349 450,349 450,624 470,624" fill="none" stroke="#c4620a" stroke-width="1.6" marker-end="url(#ah-c4620a)"/>
+<text x="434" y="641" font-size="11" fill="#c4620a" font-weight="normal" text-anchor="end" font-family="monospace">rs2[7:0] → w_i</text>
+<polyline points="400,314 500,314" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#ah-555)"/>
+<polyline points="400,369 500,369" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#ah-555)"/>
+<polyline points="720,214 930,214 930,534 890,534" fill="none" stroke="#c4620a" stroke-width="1.6" marker-end="url(#ah-c4620a)"/>
+<text x="760" y="206" font-size="11" fill="#c4620a" font-weight="normal" text-anchor="start" font-family="monospace">acc_load_o → load_en_i</text>
+<text x="880" y="684" font-size="10.5" fill="#555" font-weight="normal" text-anchor="end" font-style="italic">clk_i, reset_i (assíncrono → zera tudo)</text>
+<path d="M990,274 L1110,304 L1110,544 L990,574 Z" fill="#e8f0fb" stroke="#2b5d9b" stroke-width="1.8"/>
+<text x="1050.0" y="326" font-size="12.5" fill="#2b5d9b" font-weight="bold" text-anchor="middle">MUX write-back</text>
+<text x="1050.0" y="341" font-size="10.5" fill="#2b5d9b" font-weight="normal" text-anchor="middle" font-family="monospace">reg_write_data_sel</text>
+<text x="998" y="369" font-size="10.5" fill="#1d1d1f" font-weight="normal" text-anchor="start" font-family="monospace">RD_MUX_DMEM</text>
+<text x="998" y="399" font-size="10.5" fill="#1d1d1f" font-weight="normal" text-anchor="start" font-family="monospace">RD_MUX_ALU</text>
+<text x="998" y="429" font-size="10.5" fill="#1d1d1f" font-weight="normal" text-anchor="start" font-family="monospace">RD_MUX_BCU</text>
+<text x="998" y="459" font-size="10.5" fill="#1d1d1f" font-weight="normal" text-anchor="start" font-family="monospace">RD_MUX_IMM</text>
+<text x="998" y="489" font-size="10.5" fill="#1d1d1f" font-weight="normal" text-anchor="start" font-family="monospace">RD_MUX_PC_N</text>
+<text x="998" y="519" font-size="10.5" fill="#c4620a" font-weight="bold" text-anchor="start" font-family="monospace">RD_MUX_ACC</text>
+<polyline points="690,339 990,399" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#ah-555)"/>
+<text x="820" y="359" font-size="11" fill="#555" font-weight="normal" text-anchor="start" font-family="monospace">alu_output</text>
+<polyline points="876,610 960,610 960,514 990,514" fill="none" stroke="#c4620a" stroke-width="2.4" marker-end="url(#ah-c4620a)"/>
+<text x="894" y="630" font-size="11" fill="#c4620a" font-weight="bold" text-anchor="start" font-family="monospace">acc_result</text>
+<text x="894" y="644" font-size="11" fill="#c4620a" font-weight="bold" text-anchor="start" font-family="monospace">(y_o)</text>
+<text x="963" y="510" font-size="1" fill="#1d1d1f" font-weight="normal" text-anchor="start"></text>
+<polyline points="1110,424.0 1150,424.0 1150,269 315,269 315,284" fill="none" stroke="#2b5d9b" stroke-width="1.6" marker-end="url(#ah-2b5d9b)"/>
+<text x="1000" y="262" font-size="11" fill="#2b5d9b" font-weight="normal" text-anchor="start" font-family="monospace">reg_data → rd</text>
+<polyline points="720,234 1050,234 1050,288" fill="none" stroke="#2b5d9b" stroke-width="1.6" marker-end="url(#ah-2b5d9b)" stroke-dasharray="5 4"/>
+<text x="1058" y="246" font-size="11" fill="#2b5d9b" font-weight="normal" text-anchor="start" font-family="monospace">RD_MUX_ACC</text>
+<rect x="1180" y="324" width="190" height="90" rx="8" fill="#e8f0fb" stroke="#2b5d9b" stroke-width="1.8"/>
+<text x="1275.0" y="344" font-size="13" fill="#2b5d9b" font-weight="bold" text-anchor="middle">LoadStoreUnit</text>
+<text x="1275.0" y="362" font-size="11" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">address = alu_output</text>
+<text x="1275.0" y="377" font-size="11" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">dado = rs2</text>
+<text x="1275.0" y="392" font-size="11" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">(sw guarda o y)</text>
+<rect x="1180" y="434" width="190" height="70" rx="8" fill="#f3f3f3" stroke="#555" stroke-width="1.8"/>
+<text x="1275.0" y="454" font-size="13" fill="#555" font-weight="bold" text-anchor="middle">Memória de dados</text>
+<text x="1275.0" y="472" font-size="11" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">no tb: dmem[]</text>
+<polyline points="1275,414 1275,434" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#ah-555)"/>
+<rect x="1180" y="534" width="190" height="120" rx="8" fill="#f3f3f3" stroke="#555" stroke-width="1.8"/>
+<text x="1275.0" y="554" font-size="13" fill="#555" font-weight="bold" text-anchor="middle">Sinais retire_*</text>
+<text x="1275.0" y="572" font-size="10.5" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">retire_valid / pc</text>
+<text x="1275.0" y="587" font-size="10.5" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">retire_instruction</text>
+<text x="1275.0" y="602" font-size="10.5" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">retire_rd / rd_value</text>
+<text x="1275.0" y="617" font-size="10.5" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">(o testbench observa</text>
+<text x="1275.0" y="632" font-size="10.5" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">qual instrução terminou)</text>
+<rect x="40" y="699" width="1330" height="72" rx="8" fill="#fffbe6" stroke="#d8b200"/>
+<text x="56" y="721" font-size="13" fill="#1d1d1f" font-weight="bold" text-anchor="start">Por que acc_exec logo depois de acc_load funciona:</text>
+<text x="56" y="741" font-size="11.5" fill="#1d1d1f" font-weight="normal" text-anchor="start">os registradores do acelerador gravam na borda de SUBIDA (fim do ciclo do acc_load). O AcceleratorCore é combinacional, então no ciclo do acc_exec o y_o já está pronto,</text>
+<text x="56" y="759" font-size="11.5" fill="#1d1d1f" font-weight="normal" text-anchor="start">e o RegisterFile grava rd na borda de DESCIDA desse mesmo ciclo. Não há stall nem estado “busy”: cada instrução leva 1 ciclo.</text>
+<rect x="20" y="795" width="1360" height="34" rx="6" fill="#1d1d1f"/>
+<text x="36" y="818" font-size="17" fill="#fff" font-weight="bold" text-anchor="start">2  Codificação e quem se comunica com quem</text>
+<text x="40" y="855" font-size="14" fill="#1d1d1f" font-weight="bold" text-anchor="start">Formato R (opcode 0110011, funct7 0100000)</text>
+<rect x="40" y="867" width="133" height="44" fill="#fff1e3" stroke="#c4620a"/>
+<text x="106.5" y="885" font-size="11.5" fill="#c4620a" font-weight="bold" text-anchor="middle">funct7</text>
+<text x="106.5" y="903" font-size="11" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">0100000</text>
+<rect x="173" y="867" width="95" height="44" fill="#fff1e3" stroke="#c4620a"/>
+<text x="220.5" y="885" font-size="11.5" fill="#c4620a" font-weight="bold" text-anchor="middle">rs2</text>
+<text x="220.5" y="903" font-size="11" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">rs2</text>
+<rect x="268" y="867" width="95" height="44" fill="#fff1e3" stroke="#c4620a"/>
+<text x="315.5" y="885" font-size="11.5" fill="#c4620a" font-weight="bold" text-anchor="middle">rs1</text>
+<text x="315.5" y="903" font-size="11" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">rs1</text>
+<rect x="363" y="867" width="57" height="44" fill="#fff1e3" stroke="#c4620a"/>
+<text x="391.5" y="885" font-size="11.5" fill="#c4620a" font-weight="bold" text-anchor="middle">funct3</text>
+<text x="391.5" y="903" font-size="11" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">010/011</text>
+<rect x="420" y="867" width="95" height="44" fill="#fff1e3" stroke="#c4620a"/>
+<text x="467.5" y="885" font-size="11.5" fill="#c4620a" font-weight="bold" text-anchor="middle">rd</text>
+<text x="467.5" y="903" font-size="11" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">rd</text>
+<rect x="515" y="867" width="133" height="44" fill="#fff1e3" stroke="#c4620a"/>
+<text x="581.5" y="885" font-size="11.5" fill="#c4620a" font-weight="bold" text-anchor="middle">opcode</text>
+<text x="581.5" y="903" font-size="11" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">0110011</text>
+<rect x="40" y="922" width="690" height="22" fill="#eee"/>
+<text x="44" y="937" font-size="11.5" fill="#1d1d1f" font-weight="bold" text-anchor="start">instrução</text>
+<text x="214" y="937" font-size="11.5" fill="#1d1d1f" font-weight="bold" text-anchor="start">funct3</text>
+<text x="334" y="937" font-size="11.5" fill="#1d1d1f" font-weight="bold" text-anchor="start">efeito</text>
+<text x="644" y="937" font-size="11.5" fill="#1d1d1f" font-weight="bold" text-anchor="start">escreve rd?</text>
+<text x="44" y="961" font-size="11.5" fill="#1d1d1f" font-weight="normal" text-anchor="start" font-family="monospace">acc_load rs1, rs2</text>
+<text x="214" y="961" font-size="11.5" fill="#1d1d1f" font-weight="normal" text-anchor="start" font-family="monospace">010</text>
+<text x="334" y="961" font-size="11.5" fill="#1d1d1f" font-weight="normal" text-anchor="start">guarda (rs1[7:0], rs2[7:0]) no próximo par</text>
+<text x="644" y="961" font-size="11.5" fill="#1d1d1f" font-weight="normal" text-anchor="start">não (rd=x0)</text>
+<text x="44" y="985" font-size="11.5" fill="#1d1d1f" font-weight="normal" text-anchor="start" font-family="monospace">acc_exec rd</text>
+<text x="214" y="985" font-size="11.5" fill="#1d1d1f" font-weight="normal" text-anchor="start" font-family="monospace">011</text>
+<text x="334" y="985" font-size="11.5" fill="#1d1d1f" font-weight="normal" text-anchor="start">rd = ReLU(x1·w1 + x2·w2)</text>
+<text x="644" y="985" font-size="11.5" fill="#1d1d1f" font-weight="normal" text-anchor="start">sim</text>
+<text x="44" y="1009" font-size="11.5" fill="#1d1d1f" font-weight="normal" text-anchor="start" font-family="monospace">max / sign / mac (U2)</text>
+<text x="214" y="1009" font-size="11.5" fill="#1d1d1f" font-weight="normal" text-anchor="start" font-family="monospace">110 / 100 / 001</text>
+<text x="334" y="1009" font-size="11.5" fill="#1d1d1f" font-weight="normal" text-anchor="start">pela ALU, com o mesmo funct7</text>
+<text x="644" y="1009" font-size="11.5" fill="#1d1d1f" font-weight="normal" text-anchor="start">sim</text>
+<text x="40" y="1041" font-size="11.5" fill="#555" font-weight="normal" text-anchor="start">Montagem em Python: r_type(0b0100000, rs2, rs1, funct3, rd) em gen_programa.py, gen_accel_programa.py e bench_ula_vs_accel.py.</text>
+<text x="40" y="1059" font-size="11.5" fill="#c4620a" font-weight="normal" text-anchor="start">Cuidado: os 8 bits baixos são truncados. addi x8, x0, 263 (0x107) entra no acelerador como 7.</text>
+<rect x="770" y="845" width="190" height="38" rx="6" fill="#e8f0fb" stroke="#2b5d9b" stroke-width="1.5"/>
+<text x="865.0" y="861" font-size="11.5" fill="#2b5d9b" font-weight="bold" text-anchor="middle" font-family="monospace">risc_v_32_i_pkg.sv</text>
+<text x="865.0" y="876" font-size="10" fill="#1d1d1f" font-weight="normal" text-anchor="middle">enum RD_MUX_ACC (novo)</text>
+<rect x="980" y="845" width="190" height="38" rx="6" fill="#e8f0fb" stroke="#2b5d9b" stroke-width="1.5"/>
+<text x="1075.0" y="861" font-size="11.5" fill="#2b5d9b" font-weight="bold" text-anchor="middle" font-family="monospace">CoreControlUnit.sv</text>
+<text x="1075.0" y="876" font-size="10" fill="#1d1d1f" font-weight="normal" text-anchor="middle">decodifica e gera acc_load_o</text>
+<rect x="875" y="915" width="200" height="38" rx="6" fill="#e8f0fb" stroke="#2b5d9b" stroke-width="1.5"/>
+<text x="975.0" y="931" font-size="11.5" fill="#2b5d9b" font-weight="bold" text-anchor="middle" font-family="monospace">ProcessorCore.sv</text>
+<text x="975.0" y="946" font-size="10" fill="#1d1d1f" font-weight="normal" text-anchor="middle">liga tudo; MUX tem RD_MUX_ACC</text>
+<rect x="875" y="985" width="200" height="38" rx="6" fill="#fff1e3" stroke="#c4620a" stroke-width="1.5"/>
+<text x="975.0" y="1001" font-size="11.5" fill="#c4620a" font-weight="bold" text-anchor="middle" font-family="monospace">AcceleratorReg.sv</text>
+<text x="975.0" y="1016" font-size="10" fill="#1d1d1f" font-weight="normal" text-anchor="middle">4 regs de 8 bits + pair_sel</text>
+<rect x="875" y="1055" width="200" height="38" rx="6" fill="#fff1e3" stroke="#c4620a" stroke-width="1.5"/>
+<text x="975.0" y="1071" font-size="11.5" fill="#c4620a" font-weight="bold" text-anchor="middle" font-family="monospace">AcceleratorCore.sv</text>
+<text x="975.0" y="1086" font-size="10" fill="#1d1d1f" font-weight="normal" text-anchor="middle">2 multiplicações + soma + ReLU</text>
+<rect x="1180" y="915" width="200" height="38" rx="6" fill="#e8f0fb" stroke="#2b5d9b" stroke-width="1.5"/>
+<text x="1280.0" y="931" font-size="11.5" fill="#2b5d9b" font-weight="bold" text-anchor="middle" font-family="monospace">RegisterFile.sv</text>
+<text x="1280.0" y="946" font-size="10" fill="#1d1d1f" font-weight="normal" text-anchor="middle">rs1/rs2 → x_i/w_i</text>
+<polyline points="865,883 940,915" fill="none" stroke="#2b5d9b" stroke-width="1.6" marker-end="url(#ah-2b5d9b)"/>
+<polyline points="1075,883 1010,915" fill="none" stroke="#2b5d9b" stroke-width="1.6" marker-end="url(#ah-2b5d9b)"/>
+<polyline points="975,953 975,985" fill="none" stroke="#c4620a" stroke-width="1.6" marker-end="url(#ah-c4620a)"/>
+<text x="982" y="973" font-size="11" fill="#c4620a" font-weight="normal" text-anchor="start" font-family="monospace">instancia</text>
+<polyline points="975,1023 975,1055" fill="none" stroke="#c4620a" stroke-width="1.6" marker-end="url(#ah-c4620a)"/>
+<text x="982" y="1043" font-size="11" fill="#c4620a" font-weight="normal" text-anchor="start" font-family="monospace">instancia</text>
+<polyline points="1180,934 1075,934" fill="none" stroke="#2b5d9b" stroke-width="1.6" marker-end="url(#ah-2b5d9b)"/>
+<text x="1190" y="1113" font-size="10.5" fill="#555" font-weight="normal" text-anchor="middle" font-style="italic">import pkg::* em CCU e ProcessorCore</text>
+<rect x="20" y="1135" width="1360" height="34" rx="6" fill="#1d1d1f"/>
+<text x="36" y="1158" font-size="17" fill="#fff" font-weight="bold" text-anchor="start">3  Testes: do módulo isolado ao processador inteiro</text>
+<text x="1364" y="1158" font-size="12" fill="#ccc" font-weight="normal" text-anchor="end">cd sim &amp;&amp; make test   (iverilog -g2012 + vvp; cada um precisa imprimir PASS)</text>
+<rect x="40" y="1185" width="322" height="190" rx="8" fill="#e7f5ea" stroke="#2f7d43" stroke-width="1.8"/>
+<text x="52" y="1207" font-size="13" fill="#2f7d43" font-weight="bold" text-anchor="start" font-family="monospace">tb_AcceleratorCore.sv</text>
+<text x="52" y="1225" font-size="11" fill="#555" font-weight="normal" text-anchor="start" font-family="monospace">make test-accel</text>
+<text x="52" y="1245" font-size="12" fill="#1d1d1f" font-weight="bold" text-anchor="start">DUT: só AcceleratorCore (comb.)</text>
+<text x="52" y="1265" font-size="11.2" fill="#1d1d1f" font-weight="normal" text-anchor="start">9 casos dirigidos: zeros, positivos,</text>
+<text x="52" y="1281" font-size="11.2" fill="#1d1d1f" font-weight="normal" text-anchor="start">ReLU zerando, cancelamento, -128·-128,</text>
+<text x="52" y="1297" font-size="11.2" fill="#1d1d1f" font-weight="normal" text-anchor="start">127·127 + 1000 aleatórios</text>
+<text x="52" y="1313" font-size="11.2" fill="#1d1d1f" font-weight="normal" text-anchor="start">modelo de referência ref_neuron()</text>
+<rect x="52" y="1337" width="298" height="26" rx="13" fill="#2f7d43"/>
+<text x="201.0" y="1355" font-size="12" fill="#fff" font-weight="bold" text-anchor="middle">✔ 1009 checks, 0 erros</text>
+<rect x="375" y="1185" width="322" height="190" rx="8" fill="#e7f5ea" stroke="#2f7d43" stroke-width="1.8"/>
+<text x="387" y="1207" font-size="13" fill="#2f7d43" font-weight="bold" text-anchor="start" font-family="monospace">tb_AcceleratorReg.sv</text>
+<text x="387" y="1225" font-size="11" fill="#555" font-weight="normal" text-anchor="start" font-family="monospace">make test-accel-reg</text>
+<text x="387" y="1245" font-size="12" fill="#1d1d1f" font-weight="bold" text-anchor="start">DUT: AcceleratorReg + Core</text>
+<text x="387" y="1265" font-size="11.2" fill="#1d1d1f" font-weight="normal" text-anchor="start">reset, carga par1/par2, load_en=0 segura,</text>
+<text x="387" y="1281" font-size="11.2" fill="#1d1d1f" font-weight="normal" text-anchor="start">sobrescrever só o par 1 ou só o 2,</text>
+<text x="387" y="1297" font-size="11.2" fill="#1d1d1f" font-weight="normal" text-anchor="start">reset no meio, extremos, 500 aleatórios</text>
+<text x="387" y="1313" font-size="11.2" fill="#1d1d1f" font-weight="normal" text-anchor="start">com load_en aleatório (modelo do pair_sel)</text>
+<rect x="387" y="1337" width="298" height="26" rx="13" fill="#2f7d43"/>
+<text x="536.0" y="1355" font-size="12" fill="#fff" font-weight="bold" text-anchor="middle">✔ 510 checks, 0 erros</text>
+<rect x="710" y="1185" width="322" height="190" rx="8" fill="#e7f5ea" stroke="#2f7d43" stroke-width="1.8"/>
+<text x="722" y="1207" font-size="13" fill="#2f7d43" font-weight="bold" text-anchor="start" font-family="monospace">tb_ProcessorCore_accel.sv</text>
+<text x="722" y="1225" font-size="11" fill="#555" font-weight="normal" text-anchor="start" font-family="monospace">make test-core-accel</text>
+<text x="722" y="1245" font-size="12" fill="#1d1d1f" font-weight="bold" text-anchor="start">DUT: ProcessorCore inteiro</text>
+<text x="722" y="1265" font-size="11.2" fill="#1d1d1f" font-weight="normal" text-anchor="start">roda Accel_test.txt (gen_accel_programa.py)</text>
+<text x="722" y="1281" font-size="11.2" fill="#1d1d1f" font-weight="normal" text-anchor="start">119, 0 (ReLU), 60, 10, 15, x0=0</text>
+<text x="722" y="1297" font-size="11.2" fill="#1d1d1f" font-weight="normal" text-anchor="start">confere dmem[0..6] e x10..x15</text>
+<text x="722" y="1313" font-size="11.2" fill="#1d1d1f" font-weight="normal" text-anchor="start">fim: sentinela sw de 15 em dmem[0]</text>
+<rect x="722" y="1337" width="298" height="26" rx="13" fill="#2f7d43"/>
+<text x="871.0" y="1355" font-size="12" fill="#fff" font-weight="bold" text-anchor="middle">✔ 29 ciclos, 0 erros</text>
+<rect x="1045" y="1185" width="322" height="190" rx="8" fill="#e7f5ea" stroke="#2f7d43" stroke-width="1.8"/>
+<text x="1057" y="1207" font-size="13" fill="#2f7d43" font-weight="bold" text-anchor="start" font-family="monospace">top.sv  (kit da disciplina)</text>
+<text x="1057" y="1225" font-size="11" fill="#555" font-weight="normal" text-anchor="start" font-family="monospace">make test-core</text>
+<text x="1057" y="1245" font-size="12" fill="#1d1d1f" font-weight="bold" text-anchor="start">DUT: ProcessorCore + R_type.txt</text>
+<text x="1057" y="1265" font-size="11.2" fill="#1d1d1f" font-weight="normal" text-anchor="start">programa original + max/sign/mac (U2)</text>
+<text x="1057" y="1281" font-size="11.2" fill="#1d1d1f" font-weight="normal" text-anchor="start">+ 3 casos do acelerador (mem 41..43)</text>
+<text x="1057" y="1297" font-size="11.2" fill="#1d1d1f" font-weight="normal" text-anchor="start">compara com expected/R_type_expected.txt</text>
+<text x="1057" y="1313" font-size="11.2" fill="#1d1d1f" font-weight="normal" text-anchor="start">COMPLETE 40 = 0x27 encerra</text>
+<rect x="1057" y="1337" width="298" height="26" rx="13" fill="#2f7d43"/>
+<text x="1206.0" y="1355" font-size="12" fill="#fff" font-weight="bold" text-anchor="middle">✔ 47 ciclos, PASS</text>
+<text x="40" y="1397" font-size="11.5" fill="#555" font-weight="normal" text-anchor="start">Resultados salvos em sim/resultados/*.txt. Todos os testbenches terminam com “RESULTADO: PASS/FAIL” e o Makefile faz grep -q PASS (o alvo falha se não achar).</text>
+<rect x="20" y="1421" width="1360" height="34" rx="6" fill="#1d1d1f"/>
+<text x="36" y="1444" font-size="17" fill="#fff" font-weight="bold" text-anchor="start">4  As ondas: acc_load, acc_load, acc_exec, sw (caso 1 de Accel_test.txt)</text>
+<text x="1364" y="1444" font-size="12" fill="#ccc" font-weight="normal" text-anchor="end">make wave-core-accel → sim_build/core_accel.vcd → gtkwave</text>
+<text x="40" y="1495" font-size="11.5" fill="#1d1d1f" font-weight="bold" text-anchor="start" font-family="monospace">clk</text>
+<text x="40" y="1533" font-size="11.5" fill="#1d1d1f" font-weight="normal" text-anchor="start" font-family="monospace">instrução</text>
+<rect x="200" y="1511" width="1100" height="38" fill="#fafafa"/>
+<text x="40" y="1571" font-size="11.5" fill="#1d1d1f" font-weight="normal" text-anchor="start" font-family="monospace">ccu.acc_load_o</text>
+<text x="40" y="1609" font-size="11.5" fill="#1d1d1f" font-weight="normal" text-anchor="start" font-family="monospace">accelerator.pair_sel</text>
+<rect x="200" y="1587" width="1100" height="38" fill="#fafafa"/>
+<text x="40" y="1647" font-size="11.5" fill="#1d1d1f" font-weight="normal" text-anchor="start" font-family="monospace">x1_reg / w1_reg</text>
+<text x="40" y="1685" font-size="11.5" fill="#1d1d1f" font-weight="normal" text-anchor="start" font-family="monospace">x2_reg / w2_reg</text>
+<rect x="200" y="1663" width="1100" height="38" fill="#fafafa"/>
+<text x="40" y="1723" font-size="11.5" fill="#1d1d1f" font-weight="normal" text-anchor="start" font-family="monospace">acc_result (y_o)</text>
+<text x="40" y="1761" font-size="11.5" fill="#1d1d1f" font-weight="normal" text-anchor="start" font-family="monospace">reg_write_data_sel</text>
+<rect x="200" y="1739" width="1100" height="38" fill="#fafafa"/>
+<text x="40" y="1799" font-size="11.5" fill="#1d1d1f" font-weight="normal" text-anchor="start" font-family="monospace">reg_write_enable</text>
+<text x="40" y="1837" font-size="11.5" fill="#1d1d1f" font-weight="normal" text-anchor="start" font-family="monospace">regfile x10</text>
+<rect x="200" y="1815" width="1100" height="38" fill="#fafafa"/>
+<text x="40" y="1875" font-size="11.5" fill="#1d1d1f" font-weight="normal" text-anchor="start" font-family="monospace">dmem[1]</text>
+<line x1="200" y1="1471" x2="200" y2="1895" stroke="#bbb" stroke-dasharray="3 3"/>
+<line x1="420" y1="1471" x2="420" y2="1895" stroke="#bbb" stroke-dasharray="3 3"/>
+<line x1="640" y1="1471" x2="640" y2="1895" stroke="#bbb" stroke-dasharray="3 3"/>
+<line x1="860" y1="1471" x2="860" y2="1895" stroke="#bbb" stroke-dasharray="3 3"/>
+<line x1="1080" y1="1471" x2="1080" y2="1895" stroke="#bbb" stroke-dasharray="3 3"/>
+<line x1="1300" y1="1471" x2="1300" y2="1895" stroke="#bbb" stroke-dasharray="3 3"/>
+<line x1="970.0" y1="1471" x2="970.0" y2="1895" stroke="#2b5d9b" stroke-dasharray="2 3" stroke-width="1.2"/>
+<polyline points="200,1503 200,1481 310.0,1481 310.0,1503 420,1503 420,1503 420,1481 530.0,1481 530.0,1503 640,1503 640,1503 640,1481 750.0,1481 750.0,1503 860,1503 860,1503 860,1481 970.0,1481 970.0,1503 1080,1503 1080,1503 1080,1481 1190.0,1481 1190.0,1503 1300,1503" fill="none" stroke="#1d1d1f" stroke-width="2"/>
+<path d="M205,1519 L415,1519 L420,1530 L415,1541 L205,1541 L200,1530 Z" fill="#fff" stroke="#1d1d1f" stroke-width="1.5"/>
+<text x="310.0" y="1534" font-size="11" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">addi x8, x0, 263</text>
+<path d="M425,1519 L635,1519 L640,1530 L635,1541 L425,1541 L420,1530 Z" fill="#fff1e3" stroke="#1d1d1f" stroke-width="1.5"/>
+<text x="530.0" y="1534" font-size="11" fill="#1d1d1f" font-weight="bold" text-anchor="middle" font-family="monospace">acc_load x3, x1</text>
+<path d="M645,1519 L855,1519 L860,1530 L855,1541 L645,1541 L640,1530 Z" fill="#fff1e3" stroke="#1d1d1f" stroke-width="1.5"/>
+<text x="750.0" y="1534" font-size="11" fill="#1d1d1f" font-weight="bold" text-anchor="middle" font-family="monospace">acc_load x3, x2</text>
+<path d="M865,1519 L1075,1519 L1080,1530 L1075,1541 L865,1541 L860,1530 Z" fill="#fff1e3" stroke="#1d1d1f" stroke-width="1.5"/>
+<text x="970.0" y="1534" font-size="11" fill="#1d1d1f" font-weight="bold" text-anchor="middle" font-family="monospace">acc_exec x10</text>
+<path d="M1085,1519 L1295,1519 L1300,1530 L1295,1541 L1085,1541 L1080,1530 Z" fill="#fff" stroke="#1d1d1f" stroke-width="1.5"/>
+<text x="1190.0" y="1534" font-size="11" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">sw x10, 1(x0)</text>
+<polyline points="200,1579 420,1579 420,1557 420,1557 640,1557 640,1557 860,1557 860,1579 860,1579 1080,1579 1080,1579 1300,1579" fill="none" stroke="#c4620a" stroke-width="2"/>
+<polyline points="200,1617 420,1617 420,1617 640,1617 640,1595 640,1595 860,1595 860,1617 860,1617 1080,1617 1080,1617 1300,1617" fill="none" stroke="#c4620a" stroke-width="2"/>
+<path d="M205,1633 L635,1633 L640,1644 L635,1655 L205,1655 L200,1644 Z" fill="#fff" stroke="#c4620a" stroke-width="1.5"/>
+<text x="420.0" y="1648" font-size="11" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">0 / 0</text>
+<path d="M645,1633 L1295,1633 L1300,1644 L1295,1655 L645,1655 L640,1644 Z" fill="#fff1e3" stroke="#c4620a" stroke-width="1.5"/>
+<text x="970.0" y="1648" font-size="11" fill="#1d1d1f" font-weight="bold" text-anchor="middle" font-family="monospace">7 / 5</text>
+<path d="M205,1671 L855,1671 L860,1682 L855,1693 L205,1693 L200,1682 Z" fill="#fff" stroke="#c4620a" stroke-width="1.5"/>
+<text x="530.0" y="1686" font-size="11" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">0 / 0</text>
+<path d="M865,1671 L1295,1671 L1300,1682 L1295,1693 L865,1693 L860,1682 Z" fill="#fff1e3" stroke="#c4620a" stroke-width="1.5"/>
+<text x="1080.0" y="1686" font-size="11" fill="#1d1d1f" font-weight="bold" text-anchor="middle" font-family="monospace">7 / 12</text>
+<path d="M205,1709 L635,1709 L640,1720 L635,1731 L205,1731 L200,1720 Z" fill="#fff" stroke="#c4620a" stroke-width="1.5"/>
+<text x="420.0" y="1724" font-size="11" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">0</text>
+<path d="M645,1709 L855,1709 L860,1720 L855,1731 L645,1731 L640,1720 Z" fill="#fff" stroke="#c4620a" stroke-width="1.5"/>
+<text x="750.0" y="1724" font-size="11" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">35  (7·5 + 0·0)</text>
+<path d="M865,1709 L1295,1709 L1300,1720 L1295,1731 L865,1731 L860,1720 Z" fill="#fff1e3" stroke="#c4620a" stroke-width="1.5"/>
+<text x="1080.0" y="1724" font-size="11" fill="#1d1d1f" font-weight="bold" text-anchor="middle" font-family="monospace">119  (35 + 84)</text>
+<path d="M205,1747 L415,1747 L420,1758 L415,1769 L205,1769 L200,1758 Z" fill="#fff" stroke="#2b5d9b" stroke-width="1.5"/>
+<text x="310.0" y="1762" font-size="11" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">RD_MUX_ALU</text>
+<path d="M425,1747 L855,1747 L860,1758 L855,1769 L425,1769 L420,1758 Z" fill="#fff" stroke="#2b5d9b" stroke-width="1.5"/>
+<text x="640.0" y="1762" font-size="11" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">RD_MUX_N_A</text>
+<path d="M865,1747 L1075,1747 L1080,1758 L1075,1769 L865,1769 L860,1758 Z" fill="#fff1e3" stroke="#2b5d9b" stroke-width="1.5"/>
+<text x="970.0" y="1762" font-size="11" fill="#1d1d1f" font-weight="bold" text-anchor="middle" font-family="monospace">RD_MUX_ACC</text>
+<path d="M1085,1747 L1295,1747 L1300,1758 L1295,1769 L1085,1769 L1080,1758 Z" fill="#fff" stroke="#2b5d9b" stroke-width="1.5"/>
+<text x="1190.0" y="1762" font-size="11" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">RD_MUX_N_A</text>
+<polyline points="200,1785 420,1785 420,1807 420,1807 640,1807 640,1807 860,1807 860,1785 860,1785 1080,1785 1080,1807 1080,1807 1300,1807" fill="none" stroke="#2b5d9b" stroke-width="2"/>
+<path d="M205,1823 L965.0,1823 L970.0,1834 L965.0,1845 L205,1845 L200,1834 Z" fill="#fff" stroke="#2b5d9b" stroke-width="1.5"/>
+<text x="585.0" y="1838" font-size="11" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">0</text>
+<path d="M975.0,1823 L1295,1823 L1300,1834 L1295,1845 L975.0,1845 L970.0,1834 Z" fill="#fff1e3" stroke="#2b5d9b" stroke-width="1.5"/>
+<text x="1135.0" y="1838" font-size="11" fill="#1d1d1f" font-weight="bold" text-anchor="middle" font-family="monospace">119</text>
+<path d="M205,1861 L1295,1861 L1300,1872 L1295,1883 L205,1883 L200,1872 Z" fill="#fff" stroke="#555" stroke-width="1.5"/>
+<text x="750.0" y="1876" font-size="11" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">0</text>
+<path d="M1305,1861 L1365,1861 L1370,1872 L1365,1883 L1305,1883 L1300,1872 Z" fill="#fff1e3" stroke="#555" stroke-width="1.5"/>
+<text x="1335.0" y="1876" font-size="11" fill="#1d1d1f" font-weight="bold" text-anchor="middle" font-family="monospace">119</text>
+<circle cx="640" cy="1467" r="4" fill="#c4620a"/>
+<circle cx="860" cy="1467" r="4" fill="#c4620a"/>
+<circle cx="970.0" cy="1467" r="4" fill="#2b5d9b"/>
+<circle cx="1300" cy="1467" r="4" fill="#555"/>
+<text x="40" y="1909" font-size="11.5" fill="#1d1d1f" font-weight="normal" text-anchor="start">① subida: grava par 1 (7,5), pair_sel 0→1</text>
+<text x="680" y="1909" font-size="11.5" fill="#1d1d1f" font-weight="normal" text-anchor="start">② subida: grava par 2 (7,12), pair_sel 1→0</text>
+<text x="40" y="1927" font-size="11.5" fill="#1d1d1f" font-weight="normal" text-anchor="start">③ descida: x10 ← 119 (RegisterFile)</text>
+<text x="680" y="1927" font-size="11.5" fill="#1d1d1f" font-weight="normal" text-anchor="start">④ subida: dmem[1] ← 119</text>
+<text x="40" y="1955" font-size="11.5" fill="#555" font-weight="normal" text-anchor="start">O que conferir no gtkwave: acc_load_o fica em 1 por exatamente um ciclo por acc_load · pair_sel alterna · y_o muda logo após a borda (combinacional) ·</text>
+<text x="40" y="1972" font-size="11.5" fill="#555" font-weight="normal" text-anchor="start">no acc_exec a escrita usa RD_MUX_ACC · reg_write_enable é 0 nos acc_load (rd=x0). Dica: adicione tb_ProcessorCore_accel.dut.accelerator.* e dut.ccu.*.</text>
+<text x="40" y="1989" font-size="11.5" fill="#555" font-weight="normal" text-anchor="start">Outras ondas: make wave-accel (accel.vcd) · make wave-accel-reg (accel_reg.vcd) · make wave-core (core.vcd) · make waves gera todas. Os .vcd ficam em sim_build/ (no .gitignore).</text>
+<rect x="20" y="2013" width="1360" height="34" rx="6" fill="#1d1d1f"/>
+<text x="36" y="2036" font-size="17" fill="#fff" font-weight="bold" text-anchor="start">5  Benchmark: mesmo neurônio pela ULA x pelo acelerador</text>
+<text x="1364" y="2036" font-size="12" fill="#ccc" font-weight="normal" text-anchor="end">make bench → resultados/benchmark_ula_vs_accel.csv · make plot → docs/benchmark_ula_vs_accel.png</text>
+<rect x="40" y="2065" width="400" height="120" rx="8" fill="#f1ecfa" stroke="#6a4a9c" stroke-width="1.8"/>
+<text x="240.0" y="2085" font-size="13.5" fill="#6a4a9c" font-weight="bold" text-anchor="middle">ULA: 4 instruções por neurônio</text>
+<text x="240.0" y="2103" font-size="11.5" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">addi x10, x0, 0</text>
+<text x="240.0" y="2118" font-size="11.5" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">mac  x10, x1, x2   # += x1·w1</text>
+<text x="240.0" y="2133" font-size="11.5" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">mac  x10, x3, x4   # += x2·w2</text>
+<text x="240.0" y="2148" font-size="11.5" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">max  x10, x10, x0  # ReLU</text>
+<rect x="40" y="2200" width="400" height="105" rx="8" fill="#fff1e3" stroke="#c4620a" stroke-width="1.8"/>
+<text x="240.0" y="2220" font-size="13.5" fill="#c4620a" font-weight="bold" text-anchor="middle">Acelerador: 3 instruções por neurônio</text>
+<text x="240.0" y="2238" font-size="11.5" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">acc_load x1, x2</text>
+<text x="240.0" y="2253" font-size="11.5" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">acc_load x3, x4</text>
+<text x="240.0" y="2268" font-size="11.5" fill="#1d1d1f" font-weight="normal" text-anchor="middle" font-family="monospace">acc_exec x10</text>
+<text x="500" y="2075" font-size="13" fill="#1d1d1f" font-weight="bold" text-anchor="start">N = 1000 neurônios (média de 100 execuções no vvp, tb_benchmark.sv)</text>
+<text x="500" y="2110" font-size="11.5" fill="#1d1d1f" font-weight="normal" text-anchor="start">ciclos ULA</text>
+<rect x="630" y="2093" width="440.0" height="24" rx="3" fill="#6a4a9c"/>
+<text x="1076.0" y="2110" font-size="11.5" fill="#1d1d1f" font-weight="bold" text-anchor="start">4004</text>
+<text x="500" y="2144" font-size="11.5" fill="#1d1d1f" font-weight="normal" text-anchor="start">ciclos acelerador</text>
+<rect x="630" y="2127" width="330.1" height="24" rx="3" fill="#c4620a"/>
+<text x="966.1098901098901" y="2144" font-size="11.5" fill="#1d1d1f" font-weight="bold" text-anchor="start">3004</text>
+<text x="500" y="2188" font-size="11.5" fill="#1d1d1f" font-weight="normal" text-anchor="start">tempo sim. ULA</text>
+<rect x="630" y="2171" width="440.0" height="24" rx="3" fill="#6a4a9c" opacity="0.65"/>
+<text x="1076.0" y="2188" font-size="11.5" fill="#1d1d1f" font-weight="bold" text-anchor="start">108.3 ms</text>
+<text x="500" y="2222" font-size="11.5" fill="#1d1d1f" font-weight="normal" text-anchor="start">tempo sim. acel.</text>
+<rect x="630" y="2205" width="318.9" height="24" rx="3" fill="#c4620a" opacity="0.65"/>
+<text x="954.9289012003694" y="2222" font-size="11.5" fill="#1d1d1f" font-weight="bold" text-anchor="start">78.5 ms</text>
+<rect x="1150" y="2065" width="210" height="68" rx="8" fill="#fff" stroke="#ccc"/>
+<text x="1255" y="2097" font-size="22" fill="#c4620a" font-weight="bold" text-anchor="middle">1,33×</text>
+<text x="1255" y="2119" font-size="11" fill="#555" font-weight="normal" text-anchor="middle">speedup em ciclos (4/3)</text>
+<rect x="1150" y="2145" width="210" height="68" rx="8" fill="#fff" stroke="#ccc"/>
+<text x="1255" y="2177" font-size="22" fill="#c4620a" font-weight="bold" text-anchor="middle">1,01–1,38×</text>
+<text x="1255" y="2199" font-size="11" fill="#555" font-weight="normal" text-anchor="middle">speedup no tempo de simulação</text>
+<rect x="1150" y="2225" width="210" height="68" rx="8" fill="#fff" stroke="#ccc"/>
+<text x="1255" y="2257" font-size="22" fill="#1d1d1f" font-weight="bold" text-anchor="middle">10 ns</text>
+<text x="1255" y="2279" font-size="11" fill="#555" font-weight="normal" text-anchor="middle">período de clock assumido</text>
+<text x="500" y="2265" font-size="11.5" fill="#1d1d1f" font-weight="normal" text-anchor="start">Ciclos = 4 (setup com addi) + instruções por neurônio × N. Em monociclo, 1 instrução = 1 ciclo,</text>
+<text x="500" y="2282" font-size="11.5" fill="#1d1d1f" font-weight="normal" text-anchor="start">então o ganho vem só de ter MENOS instruções (4 → 3), não de o cálculo ser mais rápido.</text>
+<text x="500" y="2299" font-size="11.5" fill="#c4620a" font-weight="normal" text-anchor="start">Atenção: a versão ULA usa 32 bits completos; o acelerador trunca para 8 bits.</text>
+</svg>

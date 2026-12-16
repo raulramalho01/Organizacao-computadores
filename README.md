@@ -4,14 +4,15 @@ Projeto da disciplina de Organização de Computadores (DIMAp/UFRN): processador
 
 ## Relatório
 
-https://docs.google.com/document/d/1qvIvZlo1Wmy7WpcNyDPJ4bAcFfBk92kDYAt1HLVKzis/edit?usp=sharing
+Dentro de docs/artigo/artigo_u3.pdf
 
+Esse é o relatório da 3a undiade ( ACELERADOR )
 ## Componentes
-Raul Ramalho
+Raul Ramalho Lucena
 
-Ryan Silvestre
+Ryan David dos Santos Silvestre
 
-Rômulo Alves
+Rômulo Alves de Morais Rocha
 
 ## Simulação
 
@@ -54,12 +55,12 @@ O acelerador é usado por duas instruções do tipo R (opcode `0110011`, funct7 
   - [x] Adicionar `max`, `sign` e `mac` ao processador monociclo
   - [x] Integrar o acelerador ao processador
 - [x] **5. Programa de teste demonstrando a execução da operação**
-- [ ] **6. Relatório técnico com decisões arquiteturais e resultados**
+- [x] **6. Relatório técnico com decisões arquiteturais e resultados**
   - [x] Documentar a codificação e as mudanças no controle e no caminho de dados de `max`, `sign` e `mac`
-  - [ ] Documentar o acelerador
-  - [ ] Incluir a validação e a avaliação de métricas
+  - [x] Documentar o acelerador
+  - [x] Incluir a validação e a avaliação de métricas
 
 ### Repositório
 
 - [x] Adicionar o código do processador
-- [ ] Adicionar o relatório
+- [x] Adicionar o relatório

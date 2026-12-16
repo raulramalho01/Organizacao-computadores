@@ -4,9 +4,11 @@ Projeto da disciplina de Organização de Computadores (DIMAp/UFRN): processador
 
 ## Relatório
 
+Baixe o repositório e busque:
+
 Dentro de docs/artigo/artigo_u3.pdf
 
-Esse é o relatório da 3a undiade ( ACELERADOR )
+
 ## Componentes
 Raul Ramalho Lucena
 
